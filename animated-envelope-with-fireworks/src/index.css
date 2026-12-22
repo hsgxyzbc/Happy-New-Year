@@ -284,6 +284,15 @@ body,
 }
 
 /* ------------------------------ LETTER ------------------------------ */
+.letter-stage {
+  transition: opacity 0.5s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.letter-stage.show-hidden {
+  opacity: 0;
+  transform: translateY(28px) scale(0.94);
+  pointer-events: none;
+}
+
 .letter-wrap {
   width: min(94vw, 470px);
   max-height: calc(100dvh - 24px);
@@ -360,6 +369,33 @@ body,
 .pill:active { transform: scale(0.93); }
 .pill-primary { background: linear-gradient(135deg, #ff5e8a, #ff9a5a); border-color: transparent; box-shadow: 0 8px 24px rgba(255, 94, 138, 0.45); }
 .pill-primary:hover { background: linear-gradient(135deg, #ff4f80, #ff8a45); }
+.pill-stop {
+  background: rgba(255, 76, 118, 0.24);
+  border-color: rgba(255, 160, 186, 0.58);
+  box-shadow: 0 8px 24px rgba(255, 76, 118, 0.28);
+}
+.pill-stop:hover { background: rgba(255, 76, 118, 0.36); }
+
+.show-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ff6b8f;
+  box-shadow: 0 0 10px rgba(255, 120, 155, 0.95);
+  animation: showDotPulse 1.4s ease-in-out infinite;
+}
+@keyframes showDotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.75); }
+}
+
+.show-bar {
+  animation: showBarIn 0.5s cubic-bezier(0.2, 1.2, 0.35, 1) both;
+}
+@keyframes showBarIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
 
 .rise-heart {
   position: absolute; bottom: -40px; opacity: 0;
@@ -374,5 +410,5 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .shooting-star { animation: none; }
+  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .shooting-star, .show-dot { animation: none; }
 }

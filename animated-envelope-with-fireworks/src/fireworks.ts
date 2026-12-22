@@ -311,6 +311,10 @@ export class FireworksEngine {
   private raf = 0;
   private last = 0;
   private timers = new Set<number>();
+  private showTimers = new Set<number>();
+  private volleyTimers = new Set<number>();
+  private showActive = false;
+  private showRunId = 0;
   private mode: Mode = 'idle';
   private autoTimer = 1.2;
   private glowLevel = 0;
@@ -331,10 +335,27 @@ export class FireworksEngine {
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    this.showActive = false;
+    this.showRunId++;
     this.timers.forEach((t) => clearTimeout(t));
     this.timers.clear();
+    this.clearSet(this.showTimers);
+    this.clearSet(this.volleyTimers);
     this.resizeObs.disconnect();
     this.canvas.removeEventListener('pointerdown', this.onPointer);
+  }
+
+  private clearSet(set: Set<number>) {
+    set.forEach((t) => clearTimeout(t));
+    set.clear();
+  }
+
+  private schedule(set: Set<number>, fn: () => void, ms: number) {
+    const id = window.setTimeout(() => {
+      set.delete(id);
+      fn();
+    }, ms);
+    set.add(id);
   }
 
   /* ---------- public API ---------- */
@@ -342,6 +363,116 @@ export class FireworksEngine {
   setMode(m: Mode) {
     this.mode = m;
     this.autoTimer = m === 'show' ? 0.2 : 1.5;
+  }
+
+  get isShowActive() {
+    return this.showActive;
+  }
+
+  /** start a looping 4-act choreographed firework show */
+  startShow() {
+    this.showActive = true;
+    this.showRunId++;
+    this.clearSet(this.showTimers);
+    this.clearSet(this.volleyTimers);
+    this.setMode('show');
+    const runId = this.showRunId;
+    this.queueShowLoop(runId);
+  }
+
+  /** immediately cancel all queued show & volley rockets and return to calm idle */
+  stopShow() {
+    this.showActive = false;
+    this.showRunId++;
+    this.clearSet(this.showTimers);
+    this.clearSet(this.volleyTimers);
+    this.setMode('idle');
+  }
+
+  private queueShowLoop(runId: number) {
+    if (!this.showActive || runId !== this.showRunId) return;
+    const at = (fn: () => void, ms: number) => {
+      this.schedule(
+        this.showTimers,
+        () => {
+          if (!this.showActive || runId !== this.showRunId) return;
+          fn();
+        },
+        ms,
+      );
+    };
+
+    const rainbow: Color[] = [
+      [340, 92, 64],
+      [20, 95, 58],
+      [45, 100, 60],
+      [115, 78, 56],
+      [185, 92, 58],
+      [220, 92, 66],
+      [278, 84, 68],
+    ];
+
+    // Act I — symmetrical overture (0s – 4.2s)
+    at(() => {
+      const { w, h } = this;
+      this.launch({ x: w * 0.24, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.1 });
+      this.launch({ x: w * 0.76, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.1 });
+    }, 0);
+    at(() => this.launch({ x: this.w * 0.16, targetY: this.h * 0.24, type: 'strobe', color: [200, 90, 76], size: 0.95 }), 950);
+    at(() => this.launch({ x: this.w * 0.84, targetY: this.h * 0.24, type: 'strobe', color: [200, 90, 76], size: 0.95 }), 1150);
+    at(() => this.launch({ x: this.w * 0.34, targetY: this.h * 0.26, type: 'ring', color: [185, 92, 60], size: 1.1 }), 1900);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.2, type: 'ring', color: GOLD, size: 1.2 }), 2300);
+    at(() => this.launch({ x: this.w * 0.66, targetY: this.h * 0.26, type: 'ring', color: [280, 82, 68], size: 1.1 }), 2700);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.32, type: 'double', color: [338, 95, 65], size: 1.15 }), 3600);
+
+    // Act II — rainbow chrysanthemum sweep & answering double peonies (4.5s – 9.0s)
+    rainbow.forEach((col, i) => {
+      at(() => {
+        const x = this.w * (0.12 + (i / (rainbow.length - 1)) * 0.76);
+        this.launch({ x, targetY: rand(0.16, 0.34) * this.h, type: 'chrysanthemum', color: col, size: 1.05 });
+      }, 4500 + i * 320);
+    });
+    for (let i = 0; i < 5; i++) {
+      at(() => {
+        const x = this.w * (0.82 - i * 0.16);
+        this.launch({ x, targetY: rand(0.24, 0.42) * this.h, type: i % 2 === 0 ? 'double' : 'peony', color: rainbow[rainbow.length - 1 - i], size: 1.0 });
+      }, 6900 + i * 340);
+    }
+
+    // Act III — crackle accents & triple golden willow crown (9.3s – 13.8s)
+    at(() => this.launch({ x: this.w * 0.22, targetY: this.h * 0.32, type: 'crackle', color: [42, 100, 62], size: 1.05 }), 9300);
+    at(() => this.launch({ x: this.w * 0.78, targetY: this.h * 0.32, type: 'crackle', color: [42, 100, 62], size: 1.05 }), 9600);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.18, type: 'willow', color: GOLD, size: 1.35 }), 10600);
+    at(() => this.launch({ x: this.w * 0.28, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.15 }), 11050);
+    at(() => this.launch({ x: this.w * 0.72, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.15 }), 11250);
+    at(() => this.launch({ x: this.w * 0.4, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 92], size: 0.95 }), 12600);
+    at(() => this.launch({ x: this.w * 0.6, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 92], size: 0.95 }), 12900);
+
+    // Act IV — grand heart finale volley (14.0s – 18.2s)
+    const saluteXs = [0.14, 0.86, 0.28, 0.72, 0.42, 0.58];
+    saluteXs.forEach((frac, i) => {
+      at(() => {
+        this.launch({
+          x: this.w * frac + rand(-18, 18),
+          targetY: rand(0.16, 0.38) * this.h,
+          type: i >= 4 ? 'crackle' : 'peony',
+          color: rainbow[(i * 2) % rainbow.length],
+          size: 1.05 + (i >= 4 ? 0.1 : 0),
+        });
+      }, 14000 + i * 240);
+    });
+    at(() => {
+      this.launch({ x: this.w * 0.3, targetY: this.h * 0.32, type: 'heart', color: [338, 92, 72], size: 1.0 });
+      this.launch({ x: this.w * 0.7, targetY: this.h * 0.32, type: 'heart', color: [338, 92, 72], size: 1.0 });
+    }, 15800);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.25, type: 'heart', color: [350, 95, 62], size: 1.4 }), 16450);
+    at(() => {
+      this.launch({ x: this.w * 0.2, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.1 });
+      this.launch({ x: this.w * 0.8, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.1 });
+    }, 17200);
+
+    // Pause briefly for sparks to shimmer, then loop seamlessly
+    at(() => this.queueShowLoop(runId), 20600);
   }
 
   unlockAudio() {
@@ -405,23 +536,24 @@ export class FireworksEngine {
   /** a big, emotional finale volley */
   finale() {
     const { w, h } = this;
+    const at = (fn: () => void, ms: number) => this.schedule(this.volleyTimers, fn, ms);
     // opening: two hearts rise on the sides
-    this.later(() => this.launch({ x: w * 0.22, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 0);
-    this.later(() => this.launch({ x: w * 0.78, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 220);
+    at(() => this.launch({ x: w * 0.22, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 0);
+    at(() => this.launch({ x: w * 0.78, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 220);
 
     // rolling volley
     const n = 14;
     for (let i = 0; i < n; i++) {
-      this.later(() => {
+      at(() => {
         const x = ((i % 7) + 0.5) / 7 * w + rand(-30, 30);
         this.launch({ x, targetY: rand(0.12, 0.45) * h });
       }, 700 + i * 230);
     }
     // golden willow crown
-    this.later(() => this.launch({ x: w * 0.5, targetY: h * 0.2, type: 'willow', color: GOLD, size: 1.3 }), 4200);
-    this.later(() => this.launch({ x: w * 0.36, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4400);
-    this.later(() => this.launch({ x: w * 0.64, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4550);
-    this.later(() => this.launch({ x: w * 0.5, targetY: h * 0.32, type: 'heart', color: [350, 95, 60], size: 1.35 }), 5300);
+    at(() => this.launch({ x: w * 0.5, targetY: h * 0.2, type: 'willow', color: GOLD, size: 1.3 }), 4200);
+    at(() => this.launch({ x: w * 0.36, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4400);
+    at(() => this.launch({ x: w * 0.64, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4550);
+    at(() => this.launch({ x: w * 0.5, targetY: h * 0.32, type: 'heart', color: [350, 95, 60], size: 1.35 }), 5300);
   }
 
   /* ---------- internals ---------- */
@@ -614,8 +746,8 @@ export class FireworksEngine {
     const ctx = this.ctx;
     const { w, h } = this;
 
-    // auto launching
-    if (this.mode !== 'off') {
+    // auto launching (paused during choreographed show so acts stay crisp & balanced)
+    if (this.mode !== 'off' && !this.showActive) {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
         this.autoLaunch();
