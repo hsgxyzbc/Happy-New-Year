@@ -180,7 +180,7 @@ export default function App() {
           psst&hellip; this one&rsquo;s <span className="text-rose-300">for you</span>
         </h1>
         <div className="pointer-events-auto mt-10" style={{ marginTop: 40 * scale }}>
-          <Envelope stage={stage} scale={scale} hearts={hearts} onOpen={open} />
+          <Envelope stage={stage} scale={scale} hearts={hearts} to={to} onOpen={open} />
         </div>
         <p className={`hint ${stage > 0 ? 'title-hide' : ''}`}>
           <svg viewBox="0 0 40 40" className="mr-1 inline h-7 w-7 -translate-y-1" fill="none" aria-hidden>
