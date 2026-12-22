@@ -17,6 +17,8 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   const [hearts, setHearts] = useState<PopHeart[]>([]);
   const [muted, setMuted] = useState(false);
+  const [showActive, setShowActive] = useState(false);
+  const [letterHidden, setLetterHidden] = useState(false);
   const [scale, setScale] = useState(1);
   const busy = useRef(false);
 
@@ -94,7 +96,7 @@ export default function App() {
     at(() => {
       setStage(4); // letter slides out
       if (e) {
-        e.setMode('show');
+        e.setMode('idle');
         e.burst(e.width / 2, e.height * 0.36, 'heart', [340, 95, 64], 1.2);
         e.finale();
       }
@@ -106,10 +108,36 @@ export default function App() {
     }, 2800);
   }, [stage, at, spawnHearts]);
 
+  const stopShow = useCallback(() => {
+    engineRef.current?.stopShow();
+    setShowActive(false);
+    setLetterHidden(false);
+  }, []);
+
+  const toggleShow = useCallback(() => {
+    const e = engineRef.current;
+    e?.unlockAudio();
+    if (showActive) {
+      stopShow();
+    } else {
+      e?.startShow();
+      setShowActive(true);
+      setLetterHidden(true);
+    }
+  }, [showActive, stopShow]);
+
+  const launchFinale = useCallback(() => {
+    engineRef.current?.unlockAudio();
+    engineRef.current?.finale();
+  }, []);
+
   const reset = useCallback(() => {
     if (busy.current) return;
     busy.current = true;
     const e = engineRef.current;
+    e?.stopShow();
+    setShowActive(false);
+    setLetterHidden(false);
     setLeaving(true);
     setStage(4);
     e?.setMode('idle');
@@ -195,12 +223,36 @@ export default function App() {
           to={to}
           from={from}
           leaving={leaving}
-          onMore={() => {
-            engineRef.current?.unlockAudio();
-            engineRef.current?.finale();
-          }}
+          hidden={letterHidden && !leaving}
+          showActive={showActive}
+          onToggleShow={toggleShow}
           onReset={reset}
         />
+      )}
+
+      {/* unobstructed full-sky controls while the firework show plays */}
+      {reading && showActive && letterHidden && (
+        <div className="show-bar pointer-events-none fixed inset-x-0 bottom-5 z-40 flex flex-col items-center gap-2 px-4">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              aria-pressed={showActive}
+              className="pill pill-stop"
+              onClick={stopShow}
+            >
+              <span className="show-dot" aria-hidden /> Stop firework show
+            </button>
+            <button type="button" className="pill pill-primary" onClick={launchFinale}>
+              <span aria-hidden>🎇</span> Finale burst
+            </button>
+            <button type="button" className="pill" onClick={() => setLetterHidden(false)}>
+              <span aria-hidden>💌</span> Back to letter
+            </button>
+          </div>
+          <p className="text-center font-hand text-lg text-white/75 drop-shadow">
+            tap anywhere in the sky to launch your own ✨
+          </p>
+        </div>
       )}
 
       <button

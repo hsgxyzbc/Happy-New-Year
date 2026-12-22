@@ -4,11 +4,21 @@ interface Props {
   to: string;
   from: string;
   leaving: boolean;
-  onMore: () => void;
+  hidden: boolean;
+  showActive: boolean;
+  onToggleShow: () => void;
   onReset: () => void;
 }
 
-export default function LetterCard({ to, from, leaving, onMore, onReset }: Props) {
+export default function LetterCard({
+  to,
+  from,
+  leaving,
+  hidden,
+  showActive,
+  onToggleShow,
+  onReset,
+}: Props) {
   const lines = [
     <>I tried to fit everything I feel into one tiny envelope&hellip; and it <em className="wobble-word">exploded</em>. Hence the fireworks. 🎆</>,
     <>Thank you for the loud laughs, the quiet Tuesdays, and for staying right here when the sky went dark.</>,
@@ -17,8 +27,13 @@ export default function LetterCard({ to, from, leaving, onMore, onReset }: Props
   ];
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center px-4">
-      <div className={`letter-wrap pointer-events-auto ${leaving ? 'leaving' : ''}`}>
+    <div
+      aria-hidden={hidden || undefined}
+      className={`letter-stage pointer-events-none fixed inset-0 z-30 flex flex-col items-center justify-center px-4 ${
+        hidden ? 'show-hidden' : ''
+      }`}
+    >
+      <div className={`letter-wrap ${hidden ? 'pointer-events-none' : 'pointer-events-auto'} ${leaving ? 'leaving' : ''}`}>
         <article className="letter">
           <span className="tape tape-l" />
           <span className="tape tape-r" />
@@ -48,10 +63,31 @@ export default function LetterCard({ to, from, leaving, onMore, onReset }: Props
         </article>
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-3 btn-in">
-          <button className="pill pill-primary" onClick={onMore}>
-            <span aria-hidden>🎇</span> More fireworks
+          <button
+            type="button"
+            aria-pressed={showActive}
+            disabled={hidden}
+            tabIndex={hidden ? -1 : undefined}
+            className={`pill ${showActive ? 'pill-stop' : 'pill-primary'}`}
+            onClick={onToggleShow}
+          >
+            {showActive ? (
+              <>
+                <span className="show-dot" aria-hidden /> Stop firework show
+              </>
+            ) : (
+              <>
+                <span aria-hidden>🎆</span> Start firework show
+              </>
+            )}
           </button>
-          <button className="pill" onClick={onReset}>
+          <button
+            type="button"
+            disabled={hidden}
+            tabIndex={hidden ? -1 : undefined}
+            className="pill"
+            onClick={onReset}
+          >
             <span aria-hidden>💌</span> Seal it back
           </button>
         </div>
