@@ -25,16 +25,35 @@ body,
   mix-blend-mode: screen;
   opacity: 0;
 }
-.star {
-  position: absolute;
-  border-radius: 999px;
-  background: #fff;
-  opacity: 0.6;
-  animation: twinkle var(--d, 3s) ease-in-out infinite;
+.star-tw {
+  animation: starTwinkle var(--d, 3.4s) ease-in-out infinite;
 }
-@keyframes twinkle {
-  0%, 100% { opacity: 0.15; transform: scale(0.8); }
-  50% { opacity: 1; transform: scale(1.35); }
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 1; }
+}
+.cancer-star-tw {
+  animation: cancerShimmer var(--d, 3s) ease-in-out infinite;
+}
+@keyframes cancerShimmer {
+  0%, 100% { opacity: 0.82; }
+  50% { opacity: 1; }
+}
+.constellation-label {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 0.28em;
+  fill: #cfe2ff;
+  opacity: 0.26;
+}
+.constellation-label-hero {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  fill: #fff3cf;
+  opacity: 0.82;
+  filter: drop-shadow(0 0 8px rgba(255, 224, 145, 0.85));
 }
 .moon {
   background: radial-gradient(circle at 35% 35%, #fffbea 0%, #ffeab0 55%, #f3cf86 100%);
@@ -42,20 +61,77 @@ body,
 }
 .shooting-star {
   position: absolute;
-  width: 110px;
   height: 2px;
-  background: linear-gradient(to left, rgba(255, 255, 255, 0.95), transparent);
   border-radius: 999px;
+  transform-origin: 100% 50%;
   opacity: 0;
-  transform: rotate(-205deg);
-  animation: shoot 14s ease-in infinite;
-  animation-delay: 4s;
+  background: linear-gradient(
+    to left,
+    var(--core, #fff) 0%,
+    var(--tint, #ffe3a8) 18%,
+    rgba(190, 215, 255, 0.35) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 6px rgba(255, 240, 210, 0.45);
+  animation: shootMeteor var(--dur, 14s) cubic-bezier(0.22, 0.6, 0.36, 1) infinite;
+  animation-delay: var(--delay, 3s);
 }
-@keyframes shoot {
-  0% { opacity: 0; transform: translate(0, 0) rotate(-205deg); }
-  1% { opacity: 1; }
-  5% { opacity: 0; transform: translate(-280px, 120px) rotate(-205deg); }
-  100% { opacity: 0; }
+/* Luminous glowing coma head sitting cleanly at the leading tip */
+.shooting-star::before {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, var(--tint, #ffe3a8) 45%, transparent 75%);
+  box-shadow:
+    0 0 10px 2px rgba(255, 255, 255, 0.9),
+    0 0 22px 5px var(--tint, #ffe3a8);
+}
+/* Soft ionized plasma wake trailing behind the bright streak */
+.shooting-star::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 118%;
+  height: 7px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    to left,
+    rgba(255, 255, 255, 0.36) 0%,
+    var(--tint, #ffe3a8) 14%,
+    rgba(165, 200, 255, 0.14) 55%,
+    transparent 100%
+  );
+  filter: blur(3px);
+  opacity: 0.55;
+}
+@keyframes shootMeteor {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--angle, 152deg)) translateX(0) scaleX(0.45);
+  }
+  1.4% {
+    opacity: 1;
+    transform: rotate(var(--angle, 152deg)) translateX(calc(var(--travel, 360px) * 0.18)) scaleX(1);
+  }
+  5.5% {
+    opacity: 0.92;
+    transform: rotate(var(--angle, 152deg)) translateX(calc(var(--travel, 360px) * 0.72)) scaleX(1.06);
+  }
+  9% {
+    opacity: 0;
+    transform: rotate(var(--angle, 152deg)) translateX(var(--travel, 360px)) scaleX(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle, 152deg)) translateX(var(--travel, 360px)) scaleX(0.75);
+  }
 }
 .win-tw { animation: winTw 3.4s steps(1) infinite; }
 @keyframes winTw { 0%, 70% { opacity: 0.9; } 71%, 100% { opacity: 0.1; } }
@@ -410,5 +486,5 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .shooting-star, .show-dot { animation: none; }
+  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .shooting-star, .star-tw, .cancer-star-tw, .show-dot { animation: none; }
 }
