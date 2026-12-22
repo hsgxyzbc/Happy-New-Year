@@ -36,24 +36,8 @@ body,
   animation: cancerShimmer var(--d, 3s) ease-in-out infinite;
 }
 @keyframes cancerShimmer {
-  0%, 100% { opacity: 0.82; }
+  0%, 100% { opacity: 0.78; }
   50% { opacity: 1; }
-}
-.constellation-label {
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  letter-spacing: 0.28em;
-  fill: #cfe2ff;
-  opacity: 0.26;
-}
-.constellation-label-hero {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.34em;
-  fill: #fff3cf;
-  opacity: 0.82;
-  filter: drop-shadow(0 0 8px rgba(255, 224, 145, 0.85));
 }
 .moon {
   background: radial-gradient(circle at 35% 35%, #fffbea 0%, #ffeab0 55%, #f3cf86 100%);

@@ -24,7 +24,6 @@ interface ConstellationDef {
   name: string;
   stars: CStar[];
   edges: [string, string][];
-  label: { x: number; y: number; text: string; anchor?: 'start' | 'middle' | 'end' };
   hero?: boolean;
   nebula?: { x: number; y: number; rx: number; ry: number; color: string; opacity: number; rot?: number };
   cluster?: { cx: number; cy: number; rx: number; ry: number; count: number; seed: number; color: string };
@@ -39,7 +38,7 @@ const CONSTELLATIONS: ConstellationDef[] = [
   {
     name: 'Cancer',
     hero: true,
-    nebula: { x: 678, y: 128, rx: 108, ry: 72, color: '#ffe5a3', opacity: 0.08, rot: -10 },
+    nebula: { x: 678, y: 128, rx: 102, ry: 68, color: '#ffe5a3', opacity: 0.045, rot: -10 },
     cluster: { cx: 678, cy: 129, rx: 21, ry: 15, count: 22, seed: 44, color: '#fff4d4' },
     stars: [
       { id: 'iot', x: 676, y: 60, r: 4.1, c: '#ffe8b2', spike: true, tw: 3.1 }, // Iota Cancri (top)
@@ -54,13 +53,12 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['del', 'bet'],
       ['del', 'alp'],
     ],
-    label: { x: 684, y: 228, text: 'CANCER', anchor: 'middle' },
   },
 
   /* ----------------------- PLEIADES (M45) ----------------------- */
   {
     name: 'Pleiades',
-    nebula: { x: 1038, y: 170, rx: 58, ry: 40, color: '#79b8ff', opacity: 0.24, rot: -18 },
+    nebula: { x: 1038, y: 170, rx: 56, ry: 38, color: '#79b8ff', opacity: 0.13, rot: -18 },
     cluster: { cx: 1038, cy: 170, rx: 32, ry: 22, count: 14, seed: 45, color: '#cfe6ff' },
     stars: [
       { id: 'alc', x: 1038, y: 172, r: 3.2, c: '#d8eeff', spike: true, tw: 3.2 }, // Alcyone
@@ -80,7 +78,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['tay', 'ele'],
       ['ele', 'mer'],
     ],
-    label: { x: 1038, y: 214, text: 'PLEIADES', anchor: 'middle' },
   },
 
   /* ------------------- URSA MAJOR (BIG DIPPER) ------------------- */
@@ -105,7 +102,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['mer', 'dub'],
       ['dub', 'meg'],
     ],
-    label: { x: 238, y: 292, text: 'URSA MAJOR', anchor: 'middle' },
   },
 
   /* ------------------ URSA MINOR (LITTLE DIPPER) ----------------- */
@@ -129,13 +125,12 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['phe2', 'koc'],
       ['koc', 'zet'],
     ],
-    label: { x: 472, y: 158, text: 'URSA MINOR', anchor: 'middle' },
   },
 
   /* ----------------------- ORION (HUNTER) ----------------------- */
   {
     name: 'Orion',
-    nebula: { x: 1216, y: 534, rx: 10, ry: 6.5, color: '#f4a2c8', opacity: 0.22, rot: 12 },
+    nebula: { x: 1216, y: 534, rx: 10, ry: 6.5, color: '#f4a2c8', opacity: 0.11, rot: 12 },
     stars: [
       { id: 'mei', x: 1206, y: 368, r: 1.9, c: '#dceaff' }, // Meissa (head)
       { id: 'bet', x: 1152, y: 422, r: 3.3, c: '#ffc18e', spike: true, tw: 3.4 }, // Betelgeuse (red-amber giant)
@@ -160,7 +155,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['sai', 'rig'],
       ['alm', 'swd'],
     ],
-    label: { x: 1218, y: 626, text: 'ORION', anchor: 'middle' },
   },
 
   /* ---------------------- CASSIOPEIA (W) ---------------------- */
@@ -179,7 +173,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['gam', 'ruc'],
       ['ruc', 'seg'],
     ],
-    label: { x: 228, y: 478, text: 'CASSIOPEIA', anchor: 'middle' },
   },
 
   /* ----------------- CYGNUS (NORTHERN CROSS) ------------------ */
@@ -198,7 +191,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['gie', 'sad'],
       ['sad', 'faw'],
     ],
-    label: { x: 992, y: 530, text: 'CYGNUS', anchor: 'middle' },
   },
 
   /* ----------------------- LYRA (VEGA) ------------------------ */
@@ -221,7 +213,6 @@ const CONSTELLATIONS: ConstellationDef[] = [
       ['del', 'gam'],
       ['bet', 'gam'],
     ],
-    label: { x: 386, y: 612, text: 'LYRA', anchor: 'middle' },
   },
 ];
 
@@ -266,7 +257,7 @@ export function SkyBackdrop() {
           y: c.cluster!.cy + Math.sin(a) * d * c.cluster!.ry,
           r: (c.hero ? 0.9 : 0.75) + cr() * (c.hero ? 1.15 : 0.85),
           c: c.cluster!.color,
-          o: (c.hero ? 0.6 : 0.45) + cr() * 0.4,
+          o: (c.hero ? 0.46 : 0.3) + cr() * (c.hero ? 0.34 : 0.28),
           d: 2.2 + cr() * 3.2,
           delay: -cr() * 5,
         };
@@ -399,7 +390,7 @@ export function SkyBackdrop() {
           />
         ))}
 
-        {/* Constellations */}
+        {/* Constellations (subtly blended into the sky, with Cancer shining brightest) */}
         {CONSTELLATIONS.map((c) => {
           const byId = Object.fromEntries(c.stars.map((s) => [s.id, s]));
           const isHero = !!c.hero;
@@ -418,9 +409,9 @@ export function SkyBackdrop() {
                         x2={sb.x}
                         y2={sb.y}
                         stroke="#ffe39e"
-                        strokeWidth={4.2}
+                        strokeWidth={2.6}
                         strokeLinecap="round"
-                        opacity={0.34}
+                        opacity={0.14}
                         filter="url(#sky-cancer-glow)"
                       />
                     )}
@@ -429,10 +420,10 @@ export function SkyBackdrop() {
                       y1={sa.y}
                       x2={sb.x}
                       y2={sb.y}
-                      stroke={isHero ? '#fff5da' : '#c6daff'}
-                      strokeWidth={isHero ? 1.55 : 0.9}
+                      stroke={isHero ? '#fff3d4' : '#c2d7ff'}
+                      strokeWidth={isHero ? 0.95 : 0.65}
                       strokeLinecap="round"
-                      opacity={isHero ? 0.68 : 0.22}
+                      opacity={isHero ? 0.28 : 0.085}
                     />
                   </g>
                 );
@@ -441,8 +432,8 @@ export function SkyBackdrop() {
               {/* Stars */}
               {c.stars.map((s) => {
                 const col = s.c ?? '#ffffff';
-                const haloR = isHero ? s.r * 5.8 : s.r * 3.4;
-                const spikeLen = isHero ? s.r * 4.1 : s.r * 2.9;
+                const haloR = isHero ? s.r * 4.5 : s.r * 2.8;
+                const spikeLen = isHero ? s.r * 3.2 : s.r * 2.3;
                 return (
                   <g
                     key={s.id}
@@ -462,30 +453,20 @@ export function SkyBackdrop() {
                       cy={s.y}
                       r={haloR}
                       fill={isHero ? 'url(#sky-cancer-halo)' : 'url(#sky-star-halo)'}
-                      opacity={isHero ? 0.85 : 0.34}
+                      opacity={isHero ? 0.56 : 0.2}
                     />
                     {s.spike && (
                       <path
-                        d={`M ${s.x - spikeLen} ${s.y} L ${s.x} ${s.y - 0.8} L ${s.x + spikeLen} ${s.y} L ${s.x} ${s.y + 0.8} Z M ${s.x} ${s.y - spikeLen} L ${s.x + 0.8} ${s.y} L ${s.x} ${s.y + spikeLen} L ${s.x - 0.8} ${s.y} Z`}
+                        d={`M ${s.x - spikeLen} ${s.y} L ${s.x} ${s.y - 0.65} L ${s.x + spikeLen} ${s.y} L ${s.x} ${s.y + 0.65} Z M ${s.x} ${s.y - spikeLen} L ${s.x + 0.65} ${s.y} L ${s.x} ${s.y + spikeLen} L ${s.x - 0.65} ${s.y} Z`}
                         fill={isHero ? '#fff8e3' : col}
-                        opacity={isHero ? 0.95 : 0.65}
+                        opacity={isHero ? 0.64 : 0.32}
                       />
                     )}
-                    <circle cx={s.x} cy={s.y} r={isHero ? s.r * 0.95 : s.r * 0.85} fill={col} />
-                    <circle cx={s.x} cy={s.y} r={isHero ? s.r * 0.55 : s.r * 0.42} fill="#ffffff" />
+                    <circle cx={s.x} cy={s.y} r={isHero ? s.r * 0.84 : s.r * 0.72} fill={col} opacity={isHero ? 0.96 : 0.78} />
+                    <circle cx={s.x} cy={s.y} r={isHero ? s.r * 0.48 : s.r * 0.34} fill="#ffffff" opacity={isHero ? 1 : 0.88} />
                   </g>
                 );
               })}
-
-              {/* Delicate star-atlas label */}
-              <text
-                x={c.label.x}
-                y={c.label.y}
-                textAnchor={c.label.anchor ?? 'middle'}
-                className={isHero ? 'constellation-label-hero' : 'constellation-label'}
-              >
-                {c.label.text}
-              </text>
             </g>
           );
         })}
