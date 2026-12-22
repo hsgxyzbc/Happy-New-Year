@@ -1,9 +1,11 @@
 /* ------------------------------------------------------------------ *
- *  Realistic fireworks engine (canvas 2D + WebAudio)
- *  - rockets with whistling spark tails
+ *  Cinematic fireworks engine (canvas 2D + WebAudio)
+ *  - pre-rendered glowing star bokeh & atmospheric bloom sprites
+ *  - dual-layer sky flash + warm-gold ignition core per burst
+ *  - smooth long-ribbon trails with warm amber ember cooling
+ *  - eased wobbling rockets with gapless color-matched spark tails
  *  - shells: peony, chrysanthemum, willow, ring, heart, crackle, strobe, double
- *  - spark physics: air drag, gravity, hot-white -> colour cooling, flicker
- *  - light flashes that illuminate the sky
+ *  - looping 4-act choreographed show + interactive tap-to-launch
  *  - synthesised launch whistle / boom / crackle / chimes (no assets)
  * ------------------------------------------------------------------ */
 
@@ -25,30 +27,30 @@ export type Mode = 'off' | 'idle' | 'show';
 type Color = [number, number, number]; // h, s, l
 
 const PALETTE: Color[] = [
-  [355, 90, 58], // red
-  [22, 95, 56], // orange
-  [45, 100, 58], // gold
-  [100, 80, 55], // lime
-  [145, 80, 52], // green
-  [185, 90, 55], // cyan
-  [215, 90, 64], // blue
-  [270, 80, 68], // violet
-  [315, 85, 64], // magenta
-  [335, 92, 66], // pink
-  [0, 0, 90], // silver
+  [0, 96, 60], // ruby red
+  [18, 98, 58], // warm tangerine
+  [36, 100, 60], // amber gold
+  [46, 100, 62], // bright gold
+  [150, 82, 54], // emerald mint
+  [200, 95, 62], // sky cyan
+  [215, 95, 66], // sapphire blue
+  [280, 85, 68], // royal violet
+  [320, 90, 66], // luminous magenta
+  [345, 95, 66], // rose pink
+  [0, 0, 94], // starlight silver
 ];
-const GOLD: Color = [40, 92, 60];
-const HEART_PINK: Color = [338, 95, 64];
+const GOLD: Color = [40, 96, 60];
+const HEART_PINK: Color = [345, 95, 65];
 
 const WEIGHTS: [ShellType, number][] = [
-  ['peony', 3],
-  ['chrysanthemum', 2.2],
-  ['willow', 1.3],
-  ['ring', 1],
-  ['heart', 0.45],
-  ['crackle', 1.2],
-  ['strobe', 0.8],
-  ['double', 1.1],
+  ['peony', 3.0],
+  ['chrysanthemum', 2.0],
+  ['willow', 1.8],
+  ['ring', 1.5],
+  ['heart', 0.9],
+  ['crackle', 0.9],
+  ['strobe', 0.7],
+  ['double', 1.0],
 ];
 
 function pickType(): ShellType {
@@ -60,35 +62,101 @@ function pickType(): ShellType {
   }
   return 'peony';
 }
-const pickColor = (): Color => PALETTE[(Math.random() * PALETTE.length) | 0];
+const pickColor = (): Color => PALETTE[(Math.random() * (PALETTE.length - 1)) | 0];
+
+/* ----------------------- PRE-RENDERED SPRITES ---------------------- */
+
+const starSprites = new Map<string, HTMLCanvasElement>();
+const glowSprites = new Map<string, HTMLCanvasElement>();
+
+function quantHue(h: number): number {
+  return Math.round((((h % 360) + 360) % 360) / 8) * 8;
+}
+
+/** 64×64 soft bokeh star sprite: white-hot core -> vivid pastel halo */
+function starSprite(h: number, isWhite = false): HTMLCanvasElement {
+  const key = isWhite ? 'w' : String(quantHue(h));
+  const cached = starSprites.get(key);
+  if (cached) return cached;
+
+  const qh = quantHue(h);
+  const sat = isWhite ? 10 : 100;
+  const s = document.createElement('canvas');
+  s.width = s.height = 64;
+  const g = s.getContext('2d')!;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'hsla(0,0%,100%,1)');
+  r.addColorStop(0.12, `hsla(${qh},${sat}%,${isWhite ? 96 : 86}%,0.95)`);
+  r.addColorStop(0.35, `hsla(${qh},${sat}%,${isWhite ? 82 : 55}%,0.35)`);
+  r.addColorStop(1, `hsla(${qh},${sat}%,${isWhite ? 70 : 40}%,0)`);
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  starSprites.set(key, s);
+  return s;
+}
+
+/** 128×128 smooth atmospheric bloom sprite for rocket halos & burst flashes */
+function glowSprite(h: number, isWhite = false): HTMLCanvasElement {
+  const key = isWhite ? 'w' : String(quantHue(h));
+  const cached = glowSprites.get(key);
+  if (cached) return cached;
+
+  const qh = quantHue(h);
+  const sat = isWhite ? 15 : 90;
+  const s = document.createElement('canvas');
+  s.width = s.height = 128;
+  const g = s.getContext('2d')!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  const stops: [number, number][] = [
+    [0, 0.72],
+    [0.12, 0.34],
+    [0.3, 0.13],
+    [0.55, 0.038],
+    [1, 0],
+  ];
+  stops.forEach(([o, a]) => {
+    r.addColorStop(o, `hsla(${qh},${sat}%,${isWhite ? 90 : o < 0.2 ? 78 : 60}%,${a})`);
+  });
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  glowSprites.set(key, s);
+  return s;
+}
+
+/* ----------------------------- TYPES ------------------------------- */
 
 interface Spark {
   x: number;
   y: number;
+  px: number;
+  py: number;
   vx: number;
   vy: number;
-  age: number;
   life: number;
+  max: number;
   h: number;
   s: number;
-  l: number; // resting lightness
+  isWhite: boolean;
   size: number;
-  drag: number;
+  drag: number; // per-60fps-frame retention factor (e.g. 0.95)
   grav: number;
-  flicker: 0 | 1 | 2; // 0 none, 1 random, 2 strobe
-  trail: number; // trail emissions / second
-  trailLife: number;
-  crackle: boolean;
+  tw: 0 | 1 | 2; // 0 none, 1 twinkle, 2 strobe
+  sub: boolean; // bursts into golden crackle micro-stars at burnout
   phase: number;
-  glow: boolean;
+  halo: boolean; // draw wide soft lens-bloom halo while young
+  cool: boolean; // shift smoothly toward warm amber ember (hue 22) when fading
 }
 
 interface Rocket {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  targetY: number;
+  x0: number;
+  y0: number;
+  tx: number;
+  ty: number;
+  lx?: number;
+  ly?: number;
+  u: number;
+  dur: number;
+  ph: number;
   type: ShellType;
   color: Color;
   size: number;
@@ -97,11 +165,10 @@ interface Rocket {
 interface Flash {
   x: number;
   y: number;
-  radius: number;
-  age: number;
-  life: number;
   h: number;
-  power: number;
+  isWhite: boolean;
+  a: number;
+  scale: number;
 }
 
 /* ------------------------------ AUDIO ------------------------------ */
@@ -178,7 +245,7 @@ class Sfx {
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.018, t + 0.1);
-    g.gain.setValueAtTime(0.018, t + dur - 0.1);
+    g.gain.setValueAtTime(0.018, t + Math.max(0.11, dur - 0.1));
     g.gain.linearRampToValueAtTime(0.0001, t + dur);
     // whoosh
     const n = ctx.createBufferSource();
@@ -294,8 +361,7 @@ class Sfx {
 
 /* ------------------------------ ENGINE ------------------------------ */
 
-const MAX_SPARKS = 6500;
-const GRAVITY_ROCKET = 520;
+const MAX_SPARKS = 5000;
 
 export class FireworksEngine {
   private canvas: HTMLCanvasElement;
@@ -304,7 +370,6 @@ export class FireworksEngine {
   private w = 0;
   private h = 0;
   private dpr = 1;
-  private scale = 1;
   private sparks: Spark[] = [];
   private rockets: Rocket[] = [];
   private flashes: Flash[] = [];
@@ -316,7 +381,7 @@ export class FireworksEngine {
   private showActive = false;
   private showRunId = 0;
   private mode: Mode = 'idle';
-  private autoTimer = 1.2;
+  private autoTimer = 1.0;
   private glowLevel = 0;
   private resizeObs: ResizeObserver;
   readonly sfx = new Sfx();
@@ -362,7 +427,7 @@ export class FireworksEngine {
 
   setMode(m: Mode) {
     this.mode = m;
-    this.autoTimer = m === 'show' ? 0.2 : 1.5;
+    this.autoTimer = m === 'show' ? 0.25 : 1.3;
   }
 
   get isShowActive() {
@@ -403,50 +468,56 @@ export class FireworksEngine {
     };
 
     const rainbow: Color[] = [
-      [340, 92, 64],
-      [20, 95, 58],
-      [45, 100, 60],
-      [115, 78, 56],
-      [185, 92, 58],
-      [220, 92, 66],
-      [278, 84, 68],
+      [345, 95, 66],
+      [18, 98, 58],
+      [46, 100, 62],
+      [150, 82, 54],
+      [200, 95, 62],
+      [215, 95, 66],
+      [280, 85, 68],
     ];
 
     // Act I — symmetrical overture (0s – 4.2s)
     at(() => {
       const { w, h } = this;
-      this.launch({ x: w * 0.24, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.1 });
-      this.launch({ x: w * 0.76, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.1 });
+      this.launch({ x: w * 0.24, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 });
+      this.launch({ x: w * 0.76, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 });
     }, 0);
     at(() => this.launch({ x: this.w * 0.16, targetY: this.h * 0.24, type: 'strobe', color: [200, 90, 76], size: 0.95 }), 950);
     at(() => this.launch({ x: this.w * 0.84, targetY: this.h * 0.24, type: 'strobe', color: [200, 90, 76], size: 0.95 }), 1150);
-    at(() => this.launch({ x: this.w * 0.34, targetY: this.h * 0.26, type: 'ring', color: [185, 92, 60], size: 1.1 }), 1900);
-    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.2, type: 'ring', color: GOLD, size: 1.2 }), 2300);
-    at(() => this.launch({ x: this.w * 0.66, targetY: this.h * 0.26, type: 'ring', color: [280, 82, 68], size: 1.1 }), 2700);
-    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.32, type: 'double', color: [338, 95, 65], size: 1.15 }), 3600);
+    at(() => this.launch({ x: this.w * 0.34, targetY: this.h * 0.26, type: 'ring', color: [200, 95, 62], size: 1.08 }), 1900);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.2, type: 'ring', color: GOLD, size: 1.18 }), 2300);
+    at(() => this.launch({ x: this.w * 0.66, targetY: this.h * 0.26, type: 'ring', color: [280, 85, 68], size: 1.08 }), 2700);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.32, type: 'double', color: [345, 95, 65], size: 1.12 }), 3600);
 
     // Act II — rainbow chrysanthemum sweep & answering double peonies (4.5s – 9.0s)
     rainbow.forEach((col, i) => {
       at(() => {
         const x = this.w * (0.12 + (i / (rainbow.length - 1)) * 0.76);
-        this.launch({ x, targetY: rand(0.16, 0.34) * this.h, type: 'chrysanthemum', color: col, size: 1.05 });
+        this.launch({ x, targetY: rand(0.16, 0.34) * this.h, type: 'chrysanthemum', color: col, size: 1.02 });
       }, 4500 + i * 320);
     });
     for (let i = 0; i < 5; i++) {
       at(() => {
         const x = this.w * (0.82 - i * 0.16);
-        this.launch({ x, targetY: rand(0.24, 0.42) * this.h, type: i % 2 === 0 ? 'double' : 'peony', color: rainbow[rainbow.length - 1 - i], size: 1.0 });
+        this.launch({
+          x,
+          targetY: rand(0.24, 0.4) * this.h,
+          type: i % 2 === 0 ? 'double' : 'peony',
+          color: rainbow[rainbow.length - 1 - i],
+          size: 1.0,
+        });
       }, 6900 + i * 340);
     }
 
     // Act III — crackle accents & triple golden willow crown (9.3s – 13.8s)
-    at(() => this.launch({ x: this.w * 0.22, targetY: this.h * 0.32, type: 'crackle', color: [42, 100, 62], size: 1.05 }), 9300);
-    at(() => this.launch({ x: this.w * 0.78, targetY: this.h * 0.32, type: 'crackle', color: [42, 100, 62], size: 1.05 }), 9600);
-    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.18, type: 'willow', color: GOLD, size: 1.35 }), 10600);
-    at(() => this.launch({ x: this.w * 0.28, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.15 }), 11050);
-    at(() => this.launch({ x: this.w * 0.72, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.15 }), 11250);
-    at(() => this.launch({ x: this.w * 0.4, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 92], size: 0.95 }), 12600);
-    at(() => this.launch({ x: this.w * 0.6, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 92], size: 0.95 }), 12900);
+    at(() => this.launch({ x: this.w * 0.22, targetY: this.h * 0.32, type: 'crackle', color: [40, 100, 62], size: 1.05 }), 9300);
+    at(() => this.launch({ x: this.w * 0.78, targetY: this.h * 0.32, type: 'crackle', color: [40, 100, 62], size: 1.05 }), 9600);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.18, type: 'willow', color: GOLD, size: 1.28 }), 10600);
+    at(() => this.launch({ x: this.w * 0.28, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.1 }), 11050);
+    at(() => this.launch({ x: this.w * 0.72, targetY: this.h * 0.26, type: 'willow', color: GOLD, size: 1.1 }), 11250);
+    at(() => this.launch({ x: this.w * 0.4, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 94], size: 0.95 }), 12600);
+    at(() => this.launch({ x: this.w * 0.6, targetY: this.h * 0.22, type: 'strobe', color: [0, 0, 94], size: 0.95 }), 12900);
 
     // Act IV — grand heart finale volley (14.0s – 18.2s)
     const saluteXs = [0.14, 0.86, 0.28, 0.72, 0.42, 0.58];
@@ -457,21 +528,21 @@ export class FireworksEngine {
           targetY: rand(0.16, 0.38) * this.h,
           type: i >= 4 ? 'crackle' : 'peony',
           color: rainbow[(i * 2) % rainbow.length],
-          size: 1.05 + (i >= 4 ? 0.1 : 0),
+          size: 1.02 + (i >= 4 ? 0.08 : 0),
         });
       }, 14000 + i * 240);
     });
     at(() => {
-      this.launch({ x: this.w * 0.3, targetY: this.h * 0.32, type: 'heart', color: [338, 92, 72], size: 1.0 });
-      this.launch({ x: this.w * 0.7, targetY: this.h * 0.32, type: 'heart', color: [338, 92, 72], size: 1.0 });
+      this.launch({ x: this.w * 0.3, targetY: this.h * 0.32, type: 'heart', color: [345, 95, 70], size: 0.95 });
+      this.launch({ x: this.w * 0.7, targetY: this.h * 0.32, type: 'heart', color: [345, 95, 70], size: 0.95 });
     }, 15800);
-    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.25, type: 'heart', color: [350, 95, 62], size: 1.4 }), 16450);
+    at(() => this.launch({ x: this.w * 0.5, targetY: this.h * 0.25, type: 'heart', color: [345, 95, 65], size: 1.3 }), 16450);
     at(() => {
-      this.launch({ x: this.w * 0.2, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.1 });
-      this.launch({ x: this.w * 0.8, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.1 });
+      this.launch({ x: this.w * 0.2, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.08 });
+      this.launch({ x: this.w * 0.8, targetY: this.h * 0.24, type: 'willow', color: GOLD, size: 1.08 });
     }, 17200);
 
-    // Pause briefly for sparks to shimmer, then loop seamlessly
+    // Pause briefly for golden embers to shimmer, then loop seamlessly
     at(() => this.queueShowLoop(runId), 20600);
   }
 
@@ -501,67 +572,71 @@ export class FireworksEngine {
   launch(
     o: { x?: number; targetY?: number; type?: ShellType; color?: Color; size?: number } = {},
   ) {
-    const x = o.x ?? rand(0.08, 0.92) * this.w;
-    const startY = this.h - 24;
-    const targetY = clamp(o.targetY ?? rand(0.14, 0.5) * this.h, 50, this.h * 0.8);
-    const H = Math.max(80, startY - targetY);
-    const vy = -Math.sqrt(2 * GRAVITY_ROCKET * H);
-    const flight = -vy / GRAVITY_ROCKET;
+    const tx = clamp(o.x ?? rand(0.12, 0.88) * this.w, this.w * 0.05, this.w * 0.95);
+    const x0 = clamp(tx + rand(-0.1, 0.1) * this.w, this.w * 0.05, this.w * 0.95);
+    const ty = clamp(o.targetY ?? rand(0.13, 0.42) * this.h, 50, this.h * 0.78);
+    const type = o.type ?? pickType();
+    const color =
+      o.color ?? (type === 'willow' ? GOLD : type === 'heart' ? HEART_PINK : pickColor());
+    const dur = 0.8 + rand(0, 0.3) + ((this.h - ty) / this.h) * 0.48;
+
     this.rockets.push({
-      x,
-      y: startY,
-      vx: rand(-26, 26),
-      vy,
-      targetY,
-      type: o.type ?? pickType(),
-      color: o.color ?? pickColor(),
+      x0,
+      y0: this.h - 14,
+      tx,
+      ty,
+      u: 0,
+      dur,
+      ph: rand(0, TAU),
+      type,
+      color,
       size: o.size ?? 1,
     });
-    this.sfx.whistle((x / this.w) * 2 - 1, flight);
+    this.sfx.whistle((tx / this.w) * 2 - 1, dur);
   }
 
   /** instantly explode a shell somewhere (no rocket) */
   burst(x: number, y: number, type: ShellType, color?: Color, size = 1) {
-    this.explode(x, y, type, color ?? pickColor(), size);
+    this.explode(
+      x,
+      y,
+      type,
+      color ?? (type === 'willow' ? GOLD : type === 'heart' ? HEART_PINK : pickColor()),
+      size,
+    );
   }
 
   later(fn: () => void, ms: number) {
-    const id = window.setTimeout(() => {
-      this.timers.delete(id);
-      fn();
-    }, ms);
-    this.timers.add(id);
+    this.schedule(this.timers, fn, ms);
   }
 
-  /** a big, emotional finale volley */
+  /** a big, luminous finale volley */
   finale() {
     const { w, h } = this;
     const at = (fn: () => void, ms: number) => this.schedule(this.volleyTimers, fn, ms);
-    // opening: two hearts rise on the sides
-    at(() => this.launch({ x: w * 0.22, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 0);
-    at(() => this.launch({ x: w * 0.78, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.05 }), 220);
 
-    // rolling volley
+    at(() => this.launch({ x: w * 0.22, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.02 }), 0);
+    at(() => this.launch({ x: w * 0.78, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.02 }), 220);
+
     const n = 14;
     for (let i = 0; i < n; i++) {
       at(() => {
-        const x = ((i % 7) + 0.5) / 7 * w + rand(-30, 30);
-        this.launch({ x, targetY: rand(0.12, 0.45) * h });
-      }, 700 + i * 230);
+        const x = (((i % 7) + 0.5) / 7) * w + rand(-30, 30);
+        this.launch({ x, targetY: rand(0.12, 0.4) * h });
+      }, 650 + i * 220 + rand(0, 80));
     }
-    // golden willow crown
-    at(() => this.launch({ x: w * 0.5, targetY: h * 0.2, type: 'willow', color: GOLD, size: 1.3 }), 4200);
-    at(() => this.launch({ x: w * 0.36, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4400);
-    at(() => this.launch({ x: w * 0.64, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.1 }), 4550);
-    at(() => this.launch({ x: w * 0.5, targetY: h * 0.32, type: 'heart', color: [350, 95, 60], size: 1.35 }), 5300);
+
+    at(() => this.launch({ x: w * 0.5, targetY: h * 0.2, type: 'willow', color: GOLD, size: 1.25 }), 4100);
+    at(() => this.launch({ x: w * 0.34, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.08 }), 4350);
+    at(() => this.launch({ x: w * 0.66, targetY: h * 0.28, type: 'willow', color: GOLD, size: 1.08 }), 4500);
+    at(() => this.launch({ x: w * 0.5, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.3 }), 5200);
   }
 
   /* ---------- internals ---------- */
 
   private onPointer = (e: PointerEvent) => {
     this.sfx.init();
-    const t: ShellType = Math.random() < 0.12 ? 'heart' : pickType();
-    this.launch({ x: e.clientX, targetY: e.clientY, type: t });
+    this.launch({ x: e.clientX, targetY: e.clientY });
   };
 
   private resize() {
@@ -572,170 +647,257 @@ export class FireworksEngine {
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    this.scale = clamp(Math.min(this.w, this.h * 1.3) / 900, 0.55, 1.25);
   }
 
-  private add(x: number, y: number, vx: number, vy: number, o: Partial<Spark> & { c: Color }) {
+  private add(
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    o: {
+      h: number;
+      s?: number;
+      max: number;
+      size?: number;
+      drag?: number;
+      grav?: number;
+      tw?: 0 | 1 | 2;
+      sub?: boolean;
+      halo?: boolean;
+      cool?: boolean;
+    },
+  ) {
     if (this.sparks.length >= MAX_SPARKS) return;
+    const sat = o.s ?? 100;
     this.sparks.push({
       x,
       y,
+      px: x,
+      py: y,
       vx,
       vy,
-      age: 0,
-      life: o.life ?? 2,
-      h: o.c[0],
-      s: o.c[1],
-      l: o.c[2],
-      size: o.size ?? 2,
-      drag: o.drag ?? 2,
-      grav: o.grav ?? 60,
-      flicker: o.flicker ?? 0,
-      trail: o.trail ?? 0,
-      trailLife: o.trailLife ?? 0.6,
-      crackle: o.crackle ?? false,
+      life: 0,
+      max: o.max,
+      h: o.h,
+      s: sat,
+      isWhite: sat < 20,
+      size: o.size ?? 1,
+      drag: o.drag ?? 0.95,
+      grav: o.grav ?? this.h * 0.05,
+      tw: o.tw ?? 0,
+      sub: o.sub ?? false,
       phase: Math.random() * TAU,
-      glow: o.glow ?? true,
+      halo: o.halo ?? true,
+      cool: o.cool ?? sat >= 20,
     });
   }
 
-  private sphere(
-    x: number,
-    y: number,
-    n: number,
-    speed: number,
-    c: Color,
-    o: Partial<Spark>,
-    life: [number, number],
-  ) {
-    const off = Math.random() * TAU;
-    for (let i = 0; i < n; i++) {
-      const yy = 1 - (2 * (i + 0.5)) / n;
-      const r = Math.sqrt(1 - yy * yy);
-      const th = i * 2.399963 + off;
-      const v = speed * (1 + rand(-0.06, 0.06));
-      this.add(x, y, Math.cos(th) * r * v, yy * v, { ...o, c, life: rand(life[0], life[1]) });
-    }
-  }
-
   private explode(x: number, y: number, type: ShellType, c: Color, size: number) {
-    const s = this.scale * size;
+    const S = Math.min(this.h * 0.78, this.w * 0.95) * clamp(size, 0.7, 1.4);
+    const hue = c[0];
+    const sat = c[1];
+    const isWhite = sat < 20;
     const pan = (x / this.w) * 2 - 1;
-    const dist = 1 - y / this.h; // higher = further
+    const dist = 1 - y / this.h;
     this.sfx.boom(clamp(0.5 + size * 0.35, 0.4, 1), pan, 0.06 + dist * 0.18);
 
-    this.flashes.push({ x, y, radius: 420 * s, age: 0, life: 0.55, h: c[0], power: type === 'willow' ? 0.22 : 0.3 });
-    this.glowLevel = Math.min(1.1, this.glowLevel + 0.45);
+    // Dual-layer canvas sky flash + subtle horizon screen glow behind skyline
+    this.flashes.push({ x, y, h: hue, isWhite, a: 1, scale: clamp(size, 0.8, 1.35) });
+    this.glowLevel = Math.min(0.95, this.glowLevel + 0.38);
     if (this.glowEl) {
-      this.glowEl.style.background = `radial-gradient(120% 70% at ${((x / this.w) * 100).toFixed(0)}% 100%, hsla(${c[0]},${Math.max(
-        40,
-        c[1],
-      )}%,60%,0.42), transparent 70%)`;
+      this.glowEl.style.background = `radial-gradient(120% 70% at ${((x / this.w) * 100).toFixed(0)}% 100%, hsla(${quantHue(
+        hue,
+      )},${Math.max(40, sat)}%,60%,0.38), transparent 70%)`;
     }
+
+    const ring = (
+      n: number,
+      sp: number,
+      o: { max: number; drag?: number; grav?: number; size?: number; h?: number; s?: number },
+      tilt = 1,
+      rot = 0,
+    ) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU + rot;
+        const s = sp * rand(0.94, 1.06);
+        this.add(x, y, Math.cos(a) * s, Math.sin(a) * s * tilt, {
+          h: o.h ?? hue,
+          s: o.s ?? sat,
+          max: o.max,
+          drag: o.drag,
+          grav: o.grav,
+          size: o.size,
+        });
+      }
+    };
 
     switch (type) {
       case 'peony': {
-        const glitter = Math.random() < 0.3;
-        this.sphere(x, y, 150, rand(330, 400) * s, c, { drag: 2, grav: 70 * s, size: 2.3, flicker: glitter ? 1 : 0 }, [1.5, 2.1]);
+        for (let i = 0; i < 190; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.45 + 0.55 * Math.sqrt(Math.random())) * rand(0.9, 1.0);
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue,
+            s: sat,
+            max: 1.7 + Math.random() * 0.7,
+            tw: Math.random() < 0.3 ? 1 : 0,
+          });
+        }
+        // glowing inner core shifted +20° for jewel-like depth
+        for (let i = 0; i < 50; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * 0.4 * Math.sqrt(Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue + 20,
+            s: sat,
+            max: 1.5 + Math.random() * 0.4,
+            size: 0.9,
+          });
+        }
         break;
       }
       case 'chrysanthemum': {
-        this.sphere(
-          x, y, 120, rand(360, 420) * s, c,
-          { drag: 1.9, grav: 80 * s, size: 2.2, trail: 15, trailLife: 0.55 },
-          [2.0, 2.6],
-        );
+        for (let i = 0; i < 150; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.7 + 0.3 * Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue,
+            s: sat,
+            max: 2.0 + Math.random() * 0.6,
+            drag: 0.962,
+            sub: Math.random() < 0.55,
+            size: 1.1,
+          });
+        }
         break;
       }
       case 'willow': {
-        const col: Color = Math.random() < 0.8 ? GOLD : c;
-        this.sphere(
-          x, y, 85, rand(300, 350) * s, col,
-          { drag: 2.5, grav: 58 * s, size: 1.9, trail: 22, trailLife: 1.1, flicker: 1 },
-          [3.4, 4.4],
-        );
+        const wh = isWhite ? 40 : hue === GOLD[0] ? 40 : Math.random() < 0.75 ? 40 : hue;
+        for (let i = 0; i < 120; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.35 + 0.5 * Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: wh,
+            s: 100,
+            max: 3.2 + Math.random() * 1.2,
+            drag: 0.968,
+            grav: this.h * 0.1,
+            tw: Math.random() < 0.5 ? 1 : 0,
+            size: 0.9,
+          });
+        }
         break;
       }
       case 'ring': {
-        const n = 72;
-        const tilt = rand(0.2, 0.9);
-        const rot = rand(0, TAU);
-        const sp = rand(330, 380) * s;
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * TAU;
-          const px = Math.cos(a);
-          const py = Math.sin(a) * tilt;
-          const vx = (px * Math.cos(rot) - py * Math.sin(rot)) * sp;
-          const vy = (px * Math.sin(rot) + py * Math.cos(rot)) * sp;
-          this.add(x, y, vx, vy, { c, life: rand(1.6, 2.0), drag: 2, grav: 55 * s, size: 2.3 });
+        const tilt = 0.35 + Math.random() * 0.6;
+        const rot = Math.random() * TAU;
+        ring(100, S * 0.85, { max: 2.1, drag: 0.955, grav: this.h * 0.02, size: 1.1 }, tilt, rot);
+        for (let i = 0; i < 40; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * 0.25 * Math.random();
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue + 15,
+            s: sat,
+            max: 1.2,
+            size: 0.8,
+          });
         }
-        // little centre pistil
-        this.sphere(x, y, 26, 110 * s, [45, 100, 62], { drag: 2, grav: 50 * s, size: 1.8 }, [1.0, 1.4]);
         break;
       }
       case 'heart': {
-        const rot = rand(-0.2, 0.2);
-        const cr = Math.cos(rot);
-        const sr = Math.sin(rot);
-        const heart = (n: number, sp: number, col: Color, sz: number) => {
-          for (let i = 0; i < n; i++) {
-            const t = (i / n) * TAU;
-            const hx = (16 * Math.pow(Math.sin(t), 3)) / 17;
-            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17;
-            const vx = (hx * cr - hy * sr) * sp;
-            const vy = (hx * sr + hy * cr) * sp;
-            this.add(x, y - 10 * s, vx, vy, { c: col, life: rand(2.0, 2.4), drag: 2, grav: 40 * s, size: sz, flicker: 0 });
-          }
-        };
-        heart(100, 330 * s, c[1] > 20 ? c : HEART_PINK, 2.6);
-        heart(52, 185 * s, [350, 40, 92], 2.0);
+        const hh = sat > 20 ? hue : 345;
+        for (let i = 0; i < 130; i++) {
+          const t = (i / 130) * TAU;
+          const k = i % 3 ? 1 : 0.55 + Math.random() * 0.2;
+          const sp = S * 0.052 * k;
+          const vx = 16 * Math.pow(Math.sin(t), 3) * sp;
+          const vy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * sp;
+          this.add(x, y, vx, vy, {
+            h: i % 3 ? hh : hh + 8,
+            s: 100,
+            max: 2.6,
+            drag: 0.958,
+            grav: this.h * 0.018,
+            size: 1.15,
+          });
+        }
         break;
       }
       case 'crackle': {
-        const col: Color = Math.random() < 0.6 ? [42, 100, 62] : c;
-        this.sphere(x, y, 90, rand(330, 380) * s, col, { drag: 2, grav: 85 * s, size: 2.4, crackle: true, trail: 6, trailLife: 0.4 }, [1.3, 1.8]);
+        const ch = isWhite || Math.random() < 0.6 ? 42 : hue;
+        for (let i = 0; i < 110; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.45 + 0.5 * Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: ch,
+            s: 100,
+            max: 1.5 + Math.random() * 0.55,
+            drag: 0.955,
+            grav: this.h * 0.065,
+            size: 1.05,
+            sub: true,
+            tw: 1,
+          });
+        }
         break;
       }
       case 'strobe': {
-        this.sphere(x, y, 110, rand(310, 360) * s, c, { drag: 2, grav: 65 * s, size: 2.4, flicker: 2 }, [2.0, 2.7]);
+        for (let i = 0; i < 130; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.38 + 0.52 * Math.sqrt(Math.random()));
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue,
+            s: sat,
+            max: 2.2 + Math.random() * 0.7,
+            drag: 0.956,
+            grav: this.h * 0.045,
+            size: 1.08,
+            tw: 2,
+          });
+        }
         break;
       }
       case 'double': {
         const c2 = pickColor();
-        this.sphere(x, y, 120, rand(380, 430) * s, c, { drag: 2, grav: 70 * s, size: 2.3 }, [1.6, 2.1]);
-        this.sphere(x, y, 70, rand(200, 240) * s, c2, { drag: 2, grav: 70 * s, size: 2.1 }, [1.5, 1.9]);
+        for (let i = 0; i < 140; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.72 + 0.28 * Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: hue,
+            s: sat,
+            max: 1.9 + Math.random() * 0.6,
+            drag: 0.956,
+            size: 1.1,
+            tw: Math.random() < 0.25 ? 1 : 0,
+          });
+        }
+        for (let i = 0; i < 75; i++) {
+          const a = Math.random() * TAU;
+          const sp = S * (0.35 + 0.24 * Math.random());
+          this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
+            h: c2[0],
+            s: c2[1],
+            max: 1.5 + Math.random() * 0.45,
+            drag: 0.952,
+            size: 0.95,
+          });
+        }
         break;
       }
     }
   }
 
-  private crackleBurst(p: Spark) {
-    if (Math.random() > 0.7) return;
-    for (let i = 0; i < 5; i++) {
-      const a = Math.random() * TAU;
-      const v = rand(40, 150);
-      this.add(p.x, p.y, Math.cos(a) * v, Math.sin(a) * v, {
-        c: [48, 70, 92],
-        life: rand(0.25, 0.5),
-        size: 1.3,
-        drag: 3,
-        grav: 40,
-        flicker: 1,
-      });
-    }
-    this.sfx.crackle((p.x / this.w) * 2 - 1, 0.15);
-  }
-
   private autoLaunch() {
-    const { w } = this;
     if (this.mode === 'idle') {
-      // keep centre clear for the envelope: pick the left or right side
+      // keep centre clear for the envelope/letter: pick the left or right flank
       const left = Math.random() < 0.5;
-      const x = (left ? rand(0.07, 0.34) : rand(0.66, 0.93)) * w;
-      this.launch({ x, targetY: rand(0.14, 0.42) * this.h, size: 0.85 });
+      const x = (left ? rand(0.08, 0.34) : rand(0.66, 0.92)) * this.w;
+      this.launch({ x, targetY: rand(0.14, 0.38) * this.h, size: 0.85 });
     } else {
-      this.launch({ targetY: rand(0.1, 0.5) * this.h });
-      if (Math.random() < 0.35) this.later(() => this.launch({ targetY: rand(0.1, 0.45) * this.h }), rand(150, 400));
+      const count = Math.random() < 0.25 ? 3 : 1;
+      for (let i = 0; i < count; i++) {
+        this.later(() => this.launch({ targetY: rand(0.12, 0.36) * this.h }), i * 230);
+      }
     }
   }
 
@@ -751,143 +913,155 @@ export class FireworksEngine {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
         this.autoLaunch();
-        this.autoTimer = this.mode === 'show' ? rand(0.55, 1.3) : rand(2.0, 3.8);
+        this.autoTimer = this.mode === 'show' ? rand(1.1, 2.3) : rand(2.2, 3.8);
       }
     }
 
-    // fade previous frame (creates the trails) – canvas stays transparent
+    // Long, silky ribbon trail fade (canvas remains transparent over SkyBackdrop)
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = `rgba(0,0,0,${1 - Math.exp(-dt * 11)})`;
+    ctx.fillStyle = `rgba(0,0,0,${1 - Math.pow(0.88, dt * 60)})`;
     ctx.fillRect(0, 0, w, h);
+
     ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
 
-    // flashes
-    for (let i = this.flashes.length - 1; i >= 0; i--) {
-      const f = this.flashes[i];
-      f.age += dt;
-      if (f.age >= f.life) {
-        this.flashes.splice(i, 1);
-        continue;
-      }
-      const k = 1 - f.age / f.life;
-      const a = f.power * k * k;
-      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius);
-      g.addColorStop(0, `hsla(${f.h},80%,75%,${a})`);
-      g.addColorStop(0.4, `hsla(${f.h},80%,60%,${a * 0.35})`);
-      g.addColorStop(1, `hsla(${f.h},80%,50%,0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(f.x - f.radius, f.y - f.radius, f.radius * 2, f.radius * 2);
-    }
-
-    // rockets
+    // Rockets: eased ascent, organic wobble, gapless color-matched twinkling tail
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
-      r.vy += GRAVITY_ROCKET * dt;
-      r.x += r.vx * dt;
-      r.y += r.vy * dt;
-      // spark tail
-      const emit = Math.round(rand(2, 3.5) * (dt * 60));
-      for (let k = 0; k < emit; k++) {
-        this.add(r.x + rand(-1, 1), r.y + rand(0, 4), rand(-14, 14), rand(10, 60), {
-          c: [rand(30, 44), 95, 68],
-          life: rand(0.35, 0.9),
-          size: rand(1, 1.7),
-          drag: 1.2,
-          grav: 120,
-          flicker: 1,
-          glow: false,
-        });
-      }
-      // head
-      ctx.strokeStyle = 'rgba(255,214,140,0.85)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(r.x - r.vx * 0.03, r.y - r.vy * 0.03);
-      ctx.lineTo(r.x, r.y);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255,240,210,0.95)';
-      ctx.beginPath();
-      ctx.arc(r.x, r.y, 2, 0, TAU);
-      ctx.fill();
+      r.u += dt / r.dur;
+      const clampedU = Math.min(r.u, 1);
+      const ease = 1 - Math.pow(1 - clampedU, 2);
+      const x = r.x0 + (r.tx - r.x0) * clampedU + Math.sin(clampedU * 9 + r.ph) * 4 * (1 - clampedU);
+      const y = r.y0 + (r.ty - r.y0) * ease;
+      const lx = r.lx === undefined ? x : r.lx;
+      const ly = r.ly === undefined ? y : r.ly;
+      const n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / 5));
+      const th = r.color[0];
+      const isWhite = r.color[1] < 20;
 
-      if (r.vy >= -18 || r.y <= r.targetY) {
+      for (let k = 1; k <= n; k++) {
+        const f = k / n;
+        this.add(
+          lx + (x - lx) * f,
+          ly + (y - ly) * f,
+          rand(-13, 13),
+          rand(20, 60),
+          {
+            h: th + rand(-9, 9),
+            s: r.color[1],
+            max: rand(0.45, 0.95),
+            drag: 0.92,
+            grav: h * 0.06,
+            size: rand(0.55, 0.8),
+            tw: 1,
+            halo: false,
+            cool: false,
+          },
+        );
+      }
+      r.lx = x;
+      r.ly = y;
+
+      const dim = 1 - 0.75 * Math.max(0, (r.u - 0.78) / 0.22);
+      const fl = 0.75 + Math.random() * 0.25;
+      ctx.globalAlpha = 0.4 * dim * fl;
+      ctx.drawImage(glowSprite(th, isWhite), x - 22, y - 22, 44, 44);
+      ctx.globalAlpha = dim;
+      ctx.drawImage(starSprite(th, isWhite), x - 5, y - 5, 10, 10);
+
+      if (r.u >= 1) {
+        this.explode(x, y, r.type, r.color, r.size);
         this.rockets.splice(i, 1);
-        this.explode(r.x, r.y, r.type, r.color, r.size);
       }
     }
 
-    // sparks
-    const sparks = this.sparks;
-    let wI = 0;
-    const n = sparks.length;
-    for (let i = 0; i < n; i++) {
-      const p = sparks[i];
-      p.age += dt;
-      if (p.age >= p.life) {
-        if (p.crackle) this.crackleBurst(p);
+    // Dual-layer sky flash + warm-gold ignition core
+    for (let i = this.flashes.length - 1; i >= 0; i--) {
+      const f = this.flashes[i];
+      const z = h * 0.36 * f.scale;
+      ctx.globalAlpha = f.a * f.a * 0.52;
+      ctx.drawImage(glowSprite(f.h, f.isWhite), f.x - z, f.y - z * 0.8, 2 * z, 1.6 * z);
+      ctx.globalAlpha = Math.pow(f.a, 3);
+      ctx.drawImage(glowSprite(45), f.x - h * 0.06, f.y - h * 0.06, h * 0.12, h * 0.12);
+      f.a -= dt * 2.4;
+      if (f.a <= 0) this.flashes.splice(i, 1);
+    }
+
+    // Sparks: crisp streak + glowing bokeh core + ember cooling + soft lens bloom
+    ctx.lineCap = 'round';
+    const emberSpr = starSprite(22);
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const p = this.sparks[i];
+      const t = p.life / p.max;
+      if (t >= 1) {
+        if (p.sub) {
+          for (let k = 0; k < 5; k++) {
+            const a = Math.random() * TAU;
+            const sp = h * 0.14 * Math.random();
+            this.add(p.x, p.y, Math.cos(a) * sp, Math.sin(a) * sp, {
+              h: 48,
+              s: 100,
+              max: 0.3 + Math.random() * 0.25,
+              drag: 0.9,
+              grav: h * 0.03,
+              size: 0.5,
+              tw: 1,
+              halo: false,
+            });
+          }
+          this.sfx.crackle((p.x / w) * 2 - 1, 0.12);
+        }
+        this.sparks[i] = this.sparks[this.sparks.length - 1];
+        this.sparks.pop();
         continue;
       }
-      const d = Math.exp(-p.drag * dt);
-      p.vx *= d;
-      p.vy = p.vy * d + p.grav * dt;
+
+      const f = Math.pow(p.drag, dt * 60);
+      p.vx *= f;
+      p.vy = p.vy * f + p.grav * dt;
+      p.px = p.x;
+      p.py = p.y;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+      p.life += dt;
 
-      if (p.trail > 0 && Math.random() < p.trail * dt) {
-        this.add(p.x, p.y, p.vx * 0.04 + rand(-8, 8), p.vy * 0.04 + rand(-4, 10), {
-          c: [p.h, p.s, p.l],
-          life: p.trailLife * rand(0.7, 1.2),
-          size: p.size * 0.6,
-          drag: 1.4,
-          grav: 26,
-          flicker: 1,
-          glow: false,
-        });
+      let a = Math.pow(1 - t, 1.4);
+      if (p.tw === 1) a *= 0.3 + Math.random() * 0.7;
+      else if (p.tw === 2) a *= Math.sin(p.life * 38 + p.phase) > 0.1 ? 1 : 0.05;
+
+      // Crisp bright motion streak
+      const light = p.isWhite ? 92 : 62 + 25 * (1 - t);
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = `hsl(${p.h | 0},${p.s}%,${light}%)`;
+      ctx.lineWidth = p.size * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(p.px, p.py);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+
+      // Bokeh star tip with initial flash pop (t < 0.08)
+      const z = p.size * (6 + (t < 0.08 ? 9 : 0));
+      const m = p.cool ? clamp((t - 0.55) / 0.35, 0, 1) : 0;
+      const spr = starSprite(p.h, p.isWhite);
+      ctx.globalAlpha = a * (1 - m);
+      ctx.drawImage(spr, p.x - z, p.y - z, 2 * z, 2 * z);
+      if (m > 0) {
+        ctx.globalAlpha = a * m;
+        ctx.drawImage(emberSpr, p.x - z, p.y - z, 2 * z, 2 * z);
       }
 
-      // colour: hot white -> resting colour; tail end cools to ember
-      const t = p.age / p.life;
-      const heat = Math.max(0, 1 - t * 6);
-      let light = p.l + (96 - p.l) * heat;
-      let sat = p.s * (1 - heat * 0.7);
-      let alpha = t < 0.55 ? 1 : 1 - Math.pow((t - 0.55) / 0.45, 1.4);
-      if (t > 0.75 && p.s > 30) {
-        light -= (t - 0.75) * 40;
-        sat = Math.min(100, sat + 10);
+      // Wide soft atmospheric bloom halo while star burns bright
+      if (p.halo && t < 0.45) {
+        ctx.globalAlpha = a * 0.16;
+        ctx.drawImage(spr, p.x - z * 3.2, p.y - z * 3.2, z * 6.4, z * 6.4);
       }
-      if (p.flicker === 1) alpha *= 0.4 + Math.random() * 0.6;
-      else if (p.flicker === 2) alpha *= Math.sin(p.age * 38 + p.phase) > 0.1 ? 1 : 0.04;
-
-      if (alpha > 0.01) {
-        const col = `hsla(${p.h | 0},${sat | 0}%,${light | 0}%,${alpha.toFixed(2)})`;
-        const sx = p.x - p.vx * 0.022;
-        const sy = p.y - p.vy * 0.022;
-        if (p.glow) {
-          ctx.strokeStyle = `hsla(${p.h | 0},${sat | 0}%,${Math.min(70, light) | 0}%,${(alpha * 0.16).toFixed(3)})`;
-          ctx.lineWidth = p.size * 3.6;
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        }
-        ctx.strokeStyle = col;
-        ctx.lineWidth = p.size;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-      }
-      sparks[wI++] = p;
     }
-    // spawned during loop are appended after n; keep them
-    for (let i = n; i < sparks.length; i++) sparks[wI++] = sparks[i];
-    sparks.length = wI;
 
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
 
-    // sky glow
-    this.glowLevel *= Math.exp(-dt * 3.2);
-    if (this.glowEl) this.glowEl.style.opacity = Math.min(0.9, this.glowLevel).toFixed(3);
+    // Horizon glow behind the skyline
+    this.glowLevel *= Math.exp(-dt * 2.8);
+    if (this.glowEl) this.glowEl.style.opacity = Math.min(0.85, this.glowLevel).toFixed(3);
   };
 }
