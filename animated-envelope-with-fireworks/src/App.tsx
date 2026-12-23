@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FireworksEngine } from './fireworks';
 import { SkyBackdrop, Skyline } from './Sky';
-import Envelope, { type PopHeart } from './Envelope';
+import Envelope, { HeartIcon, type PopHeart } from './Envelope';
 import LetterCard from './LetterCard';
 
-/* Authentic champagne-gold foil & deep oxblood rose-petal palette for seal pop */
-const FLECK_COLORS = ['#e8cf9c', '#cfa663', '#f4e4c4', '#7e1827', '#9c2635', '#d4b483'];
+const HEART_COLORS = ['#ff4d78', '#ff8fa8', '#ffc2d1', '#ffd166', '#ff6b9a', '#fff1f5'];
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -34,7 +33,7 @@ export default function App() {
   // responsive envelope size
   useEffect(() => {
     const calc = () => {
-      const s = Math.min(1.26, window.innerWidth / 400, window.innerHeight / 640);
+      const s = Math.min(1.3, window.innerWidth / 400, window.innerHeight / 640);
       setScale(Math.max(0.62, s));
     };
     calc();
@@ -64,17 +63,17 @@ export default function App() {
     timers.current.push(window.setTimeout(fn, ms));
   }, []);
 
-  const spawnFlecks = useCallback(() => {
-    const list: PopHeart[] = Array.from({ length: 18 }, (_, i) => {
-      const a = (-Math.PI / 2) + (Math.random() - 0.5) * Math.PI * 1.4;
-      const d = 80 + Math.random() * 165;
+  const spawnHearts = useCallback(() => {
+    const list: PopHeart[] = Array.from({ length: 16 }, (_, i) => {
+      const a = (-Math.PI / 2) + (Math.random() - 0.5) * Math.PI * 1.35;
+      const d = 90 + Math.random() * 170;
       return {
         id: ++heartId.current + i,
         dx: Math.cos(a) * d,
-        dy: Math.sin(a) * d - 16,
-        rot: (Math.random() - 0.5) * 260,
-        size: 14 + Math.random() * 16,
-        color: FLECK_COLORS[(Math.random() * FLECK_COLORS.length) | 0],
+        dy: Math.sin(a) * d - 20,
+        rot: (Math.random() - 0.5) * 120,
+        size: 14 + Math.random() * 22,
+        color: HEART_COLORS[(Math.random() * HEART_COLORS.length) | 0],
       };
     });
     setHearts(list);
@@ -87,18 +86,18 @@ export default function App() {
     const e = engineRef.current;
     e?.unlockAudio();
 
-    setStage(1); // subtle anticipation
+    setStage(1); // excited shake
     at(() => {
-      setStage(2); // wax seal breaks
+      setStage(2); // seal pops
       e?.pop();
-      spawnFlecks();
+      spawnHearts();
     }, 600);
     at(() => setStage(3), 850); // flap opens
     at(() => {
-      setStage(4); // cotton letter slides out
+      setStage(4); // letter slides out
       if (e) {
         e.setMode('idle');
-        e.burst(e.width / 2, e.height * 0.36, 'heart', [344, 88, 62], 1.18);
+        e.burst(e.width / 2, e.height * 0.36, 'heart', [340, 95, 64], 1.2);
         e.finale();
       }
     }, 1600);
@@ -107,7 +106,7 @@ export default function App() {
       e?.chime();
       busy.current = false;
     }, 2800);
-  }, [stage, at, spawnFlecks]);
+  }, [stage, at, spawnHearts]);
 
   const stopShow = useCallback(() => {
     engineRef.current?.stopShow();
@@ -161,15 +160,14 @@ export default function App() {
 
   const reading = stage >= 5;
 
-  /* Soft atmospheric golden embers / bokeh motes floating gently while reading */
-  const embers = useMemo(
+  const floaters = useMemo(
     () =>
-      Array.from({ length: 18 }, (_, i) => ({
-        left: 4 + ((i * 89) % 92),
-        size: 3 + ((i * 5) % 6),
-        dur: 11 + ((i * 7) % 9),
-        delay: -((i * 4) % 13),
-        color: i % 3 === 0 ? 'rgba(246, 226, 184, 0.72)' : i % 3 === 1 ? 'rgba(232, 198, 148, 0.58)' : 'rgba(208, 220, 240, 0.45)',
+      Array.from({ length: 16 }, (_, i) => ({
+        left: 3 + ((i * 97) % 94),
+        size: 12 + ((i * 7) % 18),
+        dur: 8 + ((i * 5) % 7),
+        delay: -((i * 3) % 11),
+        color: HEART_COLORS[i % HEART_COLORS.length],
       })),
     [],
   );
@@ -184,21 +182,20 @@ export default function App() {
         <Skyline />
       </div>
 
-      {/* Subtle warm atmospheric bokeh motes drifting upward while reading */}
+      {/* floating hearts while reading */}
       {reading && (
-        <div className="pointer-events-none absolute inset-0 z-[14] overflow-hidden" aria-hidden>
-          {embers.map((em, i) => (
-            <span
+        <div className="pointer-events-none absolute inset-0 z-[14] overflow-hidden">
+          {floaters.map((f, i) => (
+            <HeartIcon
               key={i}
-              className="rise-ember"
+              className="rise-heart"
+              fill={f.color}
               style={{
-                left: `${em.left}%`,
-                width: em.size,
-                height: em.size,
-                background: `radial-gradient(circle, ${em.color} 0%, transparent 72%)`,
-                boxShadow: `0 0 ${em.size * 2}px ${em.color}`,
-                animationDuration: `${em.dur}s`,
-                animationDelay: `${em.delay}s`,
+                left: `${f.left}%`,
+                width: f.size,
+                height: f.size,
+                animationDuration: `${f.dur}s`,
+                animationDelay: `${f.delay}s`,
               }}
             />
           ))}
@@ -208,13 +205,16 @@ export default function App() {
       {/* envelope stage */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center">
         <h1 className={`title ${stage > 0 ? 'title-hide' : ''}`}>
-          A quiet note, <span className="italic text-[#ebd3a6]">for you</span>
+          psst&hellip; this one&rsquo;s <span className="text-rose-300">for you</span>
         </h1>
         <div className="pointer-events-auto mt-10" style={{ marginTop: 40 * scale }}>
           <Envelope stage={stage} scale={scale} hearts={hearts} to={to} onOpen={open} />
         </div>
         <p className={`hint ${stage > 0 ? 'title-hide' : ''}`}>
-          Tap the envelope to break the seal
+          <svg viewBox="0 0 40 40" className="mr-1 inline h-7 w-7 -translate-y-1" fill="none" aria-hidden>
+            <path d="M8 34 C 8 20, 20 12, 30 8 M30 8 l-9 -1 M30 8 l-3 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          tap the envelope
         </p>
       </div>
 
@@ -243,21 +243,14 @@ export default function App() {
               <span className="show-dot" aria-hidden /> Stop firework show
             </button>
             <button type="button" className="pill pill-primary" onClick={launchFinale}>
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden>
-                <path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2M3.4 3.4l1.6 1.6M11 11l1.6 1.6M12.6 3.4 11 5M5 11l-1.6 1.6" />
-              </svg>
-              Finale burst
+              <span aria-hidden>🎇</span> Finale burst
             </button>
             <button type="button" className="pill" onClick={() => setLetterHidden(false)}>
-              <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden>
-                <rect x="1.8" y="3.5" width="12.4" height="9" rx="1" />
-                <path d="m2 4 6 4.8L14 4" />
-              </svg>
-              Back to letter
+              <span aria-hidden>💌</span> Back to letter
             </button>
           </div>
-          <p className="text-center font-serif text-sm italic tracking-wide text-slate-200/75 drop-shadow">
-            Tap anywhere in the night sky to launch a shell
+          <p className="text-center font-hand text-lg text-white/75 drop-shadow">
+            tap anywhere in the sky to launch your own ✨
           </p>
         </div>
       )}
@@ -265,15 +258,15 @@ export default function App() {
       <button
         onClick={toggleSound}
         aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-        className="sound-btn absolute right-4 top-4 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#e6d5b8]/25 bg-[#090e1a]/55 text-[#f0e4ce]/90 backdrop-blur-md transition hover:border-[#e6d5b8]/45 hover:bg-[#11192a]/75 active:scale-95"
+        className="absolute right-4 top-4 z-40 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white/90 backdrop-blur transition hover:bg-white/20 active:scale-90"
       >
         {muted ? (
-          <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M11 5 6 9H2v6h4l5 4V5z" />
             <path d="m22 9-6 6M16 9l6 6" />
           </svg>
         ) : (
-          <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M11 5 6 9H2v6h4l5 4V5z" />
             <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
           </svg>
