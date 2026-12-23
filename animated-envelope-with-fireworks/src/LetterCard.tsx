@@ -42,12 +42,12 @@ export default function LetterCard({
 
           <div className="letter-body">
             {/* Subtle engraved letterhead divider */}
-            <div className="line-in mb-4 flex items-center justify-center gap-3 text-[#9b7c4e]/70" style={{ ['--i' as string]: 0 } as React.CSSProperties} aria-hidden>
-              <span className="h-[0.75px] w-12 bg-gradient-to-r from-transparent to-[#a58555]/55" />
+            <div className="line-in mb-4 flex items-center justify-center gap-3 text-[#6c5942]/75" style={{ ['--i' as string]: 0 } as React.CSSProperties} aria-hidden>
+              <span className="h-[0.75px] w-12 bg-gradient-to-r from-transparent to-[#6c5942]/55" />
               <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor">
                 <path d="M8 1 L9.2 6.8 L15 8 L9.2 9.2 L8 15 L6.8 9.2 L1 8 L6.8 6.8 Z" />
               </svg>
-              <span className="h-[0.75px] w-12 bg-gradient-to-l from-transparent to-[#a58555]/55" />
+              <span className="h-[0.75px] w-12 bg-gradient-to-l from-transparent to-[#6c5942]/55" />
             </div>
 
             <h2 className="letter-title line-in" style={{ ['--i' as string]: 0.2 } as React.CSSProperties}>
@@ -63,9 +63,9 @@ export default function LetterCard({
             </div>
 
             <div className="line-in mt-6" style={{ ['--i' as string]: lines.length + 1.2 } as React.CSSProperties}>
-              <p className="text-[0.98rem] italic leading-tight text-[#5a4542]">Yours, always,</p>
+              <p className="text-[0.98rem] italic leading-tight text-[#332a36]">Yours, always,</p>
               <p className="sign">{from}</p>
-              <svg viewBox="0 0 220 20" className="h-4 w-40 text-[#7d2432]/65" fill="none" aria-hidden>
+              <svg viewBox="0 0 220 20" className="h-4 w-40 text-[#521826]/70" fill="none" aria-hidden>
                 <path
                   className="scribble"
                   d="M4 12 C 34 4, 62 17, 94 10 C 126 3, 152 14, 184 9 C 198 7, 208 6, 216 4"

@@ -188,7 +188,7 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                     </svg>
                     <span className="inline-block h-[0.75px] w-7 bg-[#a58555]/45" aria-hidden />
                   </div>
-                  <div className="mt-1 max-w-full truncate font-script text-[30px] leading-[1] text-[#3a2628]">
+                  <div className="mt-1 max-w-full truncate font-script text-[30px] leading-[1] text-[#221c26]">
                     For {labelTo}
                   </div>
                 </div>
@@ -197,21 +197,21 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                 <svg className="relative z-10 mx-auto mt-3 block w-[212px]" viewBox="0 0 212 58" fill="none" aria-hidden>
                   <path
                     d="M4 10 C 14 5, 22 13, 32 9 C 44 4, 52 13, 64 9 C 76 5, 86 12, 98 9 C 112 5, 122 12, 134 9 C 146 5, 158 12, 170 9 C 182 6, 194 11, 206 8"
-                    stroke="#5a4742"
+                    stroke="#2f2a36"
                     strokeOpacity="0.34"
                     strokeWidth="1.2"
                     strokeLinecap="round"
                   />
                   <path
                     d="M4 25 C 16 20, 26 28, 38 24 C 50 20, 62 28, 76 24 C 88 20, 100 28, 114 24 C 128 20, 140 27, 154 24 C 168 21, 180 27, 192 24"
-                    stroke="#5a4742"
+                    stroke="#2f2a36"
                     strokeOpacity="0.28"
                     strokeWidth="1.15"
                     strokeLinecap="round"
                   />
                   <path
                     d="M4 40 C 14 36, 26 43, 38 39 C 50 35, 62 43, 76 39 C 88 35, 100 42, 114 39 C 126 36, 136 41, 146 39"
-                    stroke="#5a4742"
+                    stroke="#2f2a36"
                     strokeOpacity="0.24"
                     strokeWidth="1.1"
                     strokeLinecap="round"
@@ -220,34 +220,38 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
               </div>
             </div>
 
-            {/* FRONT POCKET — realistic folded heavy ivory cotton-rag paper lit from upper-right */}
+            {/* FRONT POCKET — moonlit cool cotton-rag paper grounded in the midnight sky */}
             <svg className="env-layer env-front" viewBox={`0 0 ${ENV_W} ${ENV_H}`} aria-hidden>
               <defs>
                 <clipPath id="env-front-clip">
                   <rect x="0" y="0" width={ENV_W} height={ENV_H} rx={ENV_R} ry={ENV_R} />
                 </clipPath>
-                {/* Upper-right moonlight directional shading across folded flaps */}
+                {/* Cool upper-right moonlight + deep blue-slate shadows + faint bottom warm horizon bounce */}
                 <linearGradient id="env-pocket-l" x1="0" y1="0" x2="1" y2="0.5">
-                  <stop offset="0" stopColor="#d9cbb7" />
-                  <stop offset="0.55" stopColor="#e5d9c7" />
-                  <stop offset="1" stopColor="#cabba5" />
+                  <stop offset="0" stopColor="#8d92a4" />
+                  <stop offset="0.55" stopColor="#9fa4b5" />
+                  <stop offset="1" stopColor="#7a7f92" />
                 </linearGradient>
                 <linearGradient id="env-pocket-r" x1="1" y1="0" x2="0" y2="0.5">
-                  <stop offset="0" stopColor="#f5efe6" />
-                  <stop offset="0.5" stopColor="#ebe1d2" />
-                  <stop offset="1" stopColor="#d6c6b0" />
+                  <stop offset="0" stopColor="#cfd4de" />
+                  <stop offset="0.48" stopColor="#b9becb" />
+                  <stop offset="1" stopColor="#9095a8" />
                 </linearGradient>
                 <linearGradient id="env-pocket-b" x1="0.82" y1="0" x2="0.18" y2="1">
-                  <stop offset="0" stopColor="#f6f0e7" />
-                  <stop offset="0.34" stopColor="#ede4d6" />
-                  <stop offset="0.74" stopColor="#e0d3bf" />
-                  <stop offset="1" stopColor="#cfbea6" />
+                  <stop offset="0" stopColor="#d0d4dd" />
+                  <stop offset="0.34" stopColor="#b7bcc8" />
+                  <stop offset="0.72" stopColor="#989da9" />
+                  <stop offset="1" stopColor="#8e888a" />
+                </linearGradient>
+                <linearGradient id="env-horizon-bounce" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#cc9870" stopOpacity="0.18" />
+                  <stop offset="1" stopColor="#cc9870" stopOpacity="0" />
                 </linearGradient>
                 <linearGradient id="env-rim-light" x1="1" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#fffdf9" stopOpacity="0.64" />
-                  <stop offset="0.32" stopColor="#f4eadb" stopOpacity="0.26" />
-                  <stop offset="0.72" stopColor="#b09e88" stopOpacity="0.12" />
-                  <stop offset="1" stopColor="#6c5d4d" stopOpacity="0.32" />
+                  <stop offset="0" stopColor="#eef4ff" stopOpacity="0.62" />
+                  <stop offset="0.32" stopColor="#c4d0e4" stopOpacity="0.24" />
+                  <stop offset="0.72" stopColor="#4f5a72" stopOpacity="0.16" />
+                  <stop offset="1" stopColor="#1e2638" stopOpacity="0.44" />
                 </linearGradient>
                 <filter id="env-gusset-shadow" x="-15%" y="-20%" width="130%" height="145%">
                   <feGaussianBlur stdDeviation="3.8" />
@@ -256,15 +260,15 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                   <feGaussianBlur stdDeviation="5.6" />
                 </filter>
                 <linearGradient id="env-flap-cast-grad" x1="0.65" y1="0" x2="0.35" y2="1">
-                  <stop offset="0" stopColor="#261c14" stopOpacity="0.08" />
-                  <stop offset="0.72" stopColor="#241910" stopOpacity="0.28" />
-                  <stop offset="1" stopColor="#1e130c" stopOpacity="0.44" />
+                  <stop offset="0" stopColor="#0e1424" stopOpacity="0.14" />
+                  <stop offset="0.72" stopColor="#0c1120" stopOpacity="0.36" />
+                  <stop offset="1" stopColor="#090d18" stopOpacity="0.52" />
                 </linearGradient>
                 <linearGradient id="env-foil-text" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#8e6c3d" />
-                  <stop offset="0.4" stopColor="#c59c5b" />
-                  <stop offset="0.68" stopColor="#9c7742" />
-                  <stop offset="1" stopColor="#725329" />
+                  <stop offset="0" stopColor="#634b2c" />
+                  <stop offset="0.38" stopColor="#b99862" />
+                  <stop offset="0.68" stopColor="#896b3e" />
+                  <stop offset="1" stopColor="#4a371e" />
                 </linearGradient>
               </defs>
 
@@ -273,16 +277,16 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                 <path d="M 0 4 L 164 118 L 0 220 Z" fill="url(#env-pocket-l)" />
                 <path d="M 320 4 L 156 118 L 320 220 Z" fill="url(#env-pocket-r)" />
 
-                {/* Subtle open-V ply edge bevel */}
-                <path d="M 0 5 L 160 117 L 320 5" fill="none" stroke="#fffbf4" strokeOpacity="0.6" strokeWidth="1.2" />
-                <path d="M 0 4 L 160 116 L 320 4" fill="none" stroke="#9e8c76" strokeOpacity="0.36" strokeWidth="0.8" />
+                {/* Subtle open-V ply edge bevel catching cool moonlight */}
+                <path d="M 0 5 L 160 117 L 320 5" fill="none" stroke="#e4ecf8" strokeOpacity="0.48" strokeWidth="1.1" />
+                <path d="M 0 4 L 160 116 L 320 4" fill="none" stroke="#3c4356" strokeOpacity="0.45" strokeWidth="0.8" />
 
-                {/* Ambient occlusion shadow cast beneath folded bottom gusset */}
+                {/* Ambient occlusion shadow beneath folded bottom gusset */}
                 <path
                   d="M 0 218 L 150 112 Q 160 105 170 112 L 320 218"
                   fill="none"
-                  stroke="#36281c"
-                  strokeOpacity="0.26"
+                  stroke="#0e1422"
+                  strokeOpacity="0.36"
                   strokeWidth="8"
                   strokeLinejoin="round"
                   filter="url(#env-gusset-shadow)"
@@ -290,27 +294,29 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
 
                 {/* Bottom pocket fold */}
                 <path d="M 0 220 L 150 113 Q 160 106 170 113 L 320 220 Z" fill="url(#env-pocket-b)" />
+                {/* Subtle warm city-horizon bounce kissing bottom edge */}
+                <rect x="0" y="176" width={ENV_W} height="44" fill="url(#env-horizon-bounce)" />
 
-                {/* Crisp physical paper thickness rim (bright right slope facing moon, softer left slope) */}
+                {/* Crisp physical paper thickness rim */}
                 <path
                   d="M 170 113.5 L 319 219.5"
                   fill="none"
-                  stroke="#fffcf7"
-                  strokeOpacity="0.72"
-                  strokeWidth="1.35"
+                  stroke="#e8effa"
+                  strokeOpacity="0.56"
+                  strokeWidth="1.25"
                 />
                 <path
                   d="M 1 219.5 L 150 113.5"
                   fill="none"
-                  stroke="#efe6d8"
-                  strokeOpacity="0.52"
-                  strokeWidth="1.15"
+                  stroke="#c8d0df"
+                  strokeOpacity="0.36"
+                  strokeWidth="1.05"
                 />
                 <path
                   d="M 0 220 L 150 113 Q 160 106 170 113 L 320 220"
                   fill="none"
-                  stroke="#9c8a74"
-                  strokeOpacity="0.46"
+                  stroke="#495166"
+                  strokeOpacity="0.52"
                   strokeWidth="0.9"
                   strokeLinejoin="round"
                 />
@@ -318,14 +324,14 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                 {/* Blind-debossed inner hairline ornamental rule */}
                 <path
                   d="M 28 205 L 292 205"
-                  stroke="#9d8564"
-                  strokeOpacity="0.3"
+                  stroke="#474d5f"
+                  strokeOpacity="0.32"
                   strokeWidth="0.75"
                 />
                 <path
                   d="M 28 205.8 L 292 205.8"
-                  stroke="#fffdf9"
-                  strokeOpacity="0.55"
+                  stroke="#e2e8f2"
+                  strokeOpacity="0.28"
                   strokeWidth="0.6"
                 />
 
@@ -334,20 +340,19 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                   <text
                     x="0"
                     y="-12"
-                    fill="#8a7459"
-                    fillOpacity="0.65"
+                    fill="#3a3642"
+                    fillOpacity="0.72"
                     fontFamily="var(--font-serif)"
                     fontSize="7.2"
                     letterSpacing="0.32em"
                   >
                     SPECIALLY FOR
                   </text>
-                  {/* faint deboss highlight beneath foil */}
                   <text
                     x="0.5"
                     y="12.6"
-                    fill="#fffdf8"
-                    fillOpacity="0.72"
+                    fill="#eef3fa"
+                    fillOpacity="0.42"
                     fontFamily="var(--font-script)"
                     fontSize="26"
                   >
@@ -397,15 +402,15 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                 <svg viewBox={`0 0 ${ENV_W} ${FLAP_H}`} width={ENV_W} height={FLAP_H} aria-hidden>
                   <defs>
                     <linearGradient id="env-flap-outer-grad" x1="0.88" y1="0" x2="0.16" y2="1">
-                      <stop offset="0" stopColor="#faf5ed" />
-                      <stop offset="0.42" stopColor="#ece2d3" />
-                      <stop offset="1" stopColor="#d2c1a9" />
+                      <stop offset="0" stopColor="#dce1eb" />
+                      <stop offset="0.42" stopColor="#bcc2d0" />
+                      <stop offset="1" stopColor="#898fa2" />
                     </linearGradient>
                   </defs>
                   <path
                     d={FLAP_PATH}
                     fill="url(#env-flap-outer-grad)"
-                    stroke="#a8947a"
+                    stroke="#586075"
                     strokeWidth="0.95"
                     strokeLinejoin="round"
                   />
@@ -413,26 +418,26 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                   <path
                     d={FLAP_STITCH_PATH}
                     fill="none"
-                    stroke="#9c8057"
-                    strokeOpacity="0.34"
+                    stroke="#525a70"
+                    strokeOpacity="0.36"
                     strokeWidth="0.85"
                     strokeLinecap="round"
                   />
                   {/* Upper-right moonlight rim catch along top hinge */}
                   <path
                     d="M 4 0.9 L 316 0.9"
-                    stroke="#fffefb"
-                    strokeOpacity="0.88"
-                    strokeWidth="1.4"
+                    stroke="#eef4ff"
+                    strokeOpacity="0.78"
+                    strokeWidth="1.35"
                     strokeLinecap="round"
                   />
                   {/* Subtle folded bevel highlight hugging the V edge */}
                   <path
                     d={FLAP_BEVEL_PATH}
                     fill="none"
-                    stroke="#fffdf9"
-                    strokeOpacity="0.52"
-                    strokeWidth="1.05"
+                    stroke="#e6edf8"
+                    strokeOpacity="0.44"
+                    strokeWidth="1.0"
                     strokeLinejoin="round"
                   />
                 </svg>
@@ -457,12 +462,12 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                   <g clipPath="url(#env-flap-inner-clip)">
                     <rect width={ENV_W} height={FLAP_H} fill="url(#env-flap-inner-grad)" />
                     <rect width={ENV_W} height={FLAP_H} fill="url(#env-flap-pat)" />
-                    {/* Real thick ivory cotton edge border framing the glued lining */}
+                    {/* Real thick moonlit cotton edge border framing the glued lining */}
                     <path
                       d="M 1 4 L 151 120.5 Q 160 127.5 169 120.5 L 319 4"
                       transform={`translate(0, ${FLAP_H}) scale(1, -1)`}
                       fill="none"
-                      stroke="#ece2d3"
+                      stroke="#b5bccb"
                       strokeOpacity="0.9"
                       strokeWidth="6.5"
                       strokeLinejoin="round"
@@ -473,7 +478,7 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
                     d={FLAP_PATH}
                     transform={`translate(0, ${FLAP_H}) scale(1, -1)`}
                     fill="none"
-                    stroke="#8e7a62"
+                    stroke="#535c72"
                     strokeWidth="0.9"
                     strokeLinejoin="round"
                   />
@@ -509,109 +514,106 @@ export default function Envelope({ stage, scale, hearts, to = 'you', onOpen }: P
             {/* Delicate brass-gold dust ring when seal pops */}
             {sealGone && <div className="seal-ring" aria-hidden />}
 
-            {/* ARTISANAL HAND-POURED OXBLOOD WAX SEAL (lit from upper-right moon) */}
+            {/* ARTISANAL HAND-POURED WINE-OXBLOOD WAX SEAL (moonlit upper-right) */}
             <div className={`env-seal ${sealGone ? 'popped' : ''}`}>
               <svg viewBox="-8 -8 88 88" width="82" height="82" className="overflow-visible" aria-hidden>
                 <defs>
                   <radialGradient id="env-wax-outer" cx="0.68" cy="0.28" r="0.86">
-                    <stop offset="0" stopColor="#a81d2f" />
-                    <stop offset="0.32" stopColor="#7a0e1d" />
-                    <stop offset="0.7" stopColor="#4f0611" />
-                    <stop offset="1" stopColor="#2e0309" />
+                    <stop offset="0" stopColor="#821828" />
+                    <stop offset="0.34" stopColor="#5c0d1a" />
+                    <stop offset="0.7" stopColor="#3a0510" />
+                    <stop offset="1" stopColor="#1e0208" />
                   </radialGradient>
                   <radialGradient id="env-wax-bed" cx="0.38" cy="0.66" r="0.84">
-                    <stop offset="0" stopColor="#851525" />
-                    <stop offset="0.54" stopColor="#580814" />
-                    <stop offset="1" stopColor="#34030b" />
+                    <stop offset="0" stopColor="#6a1220" />
+                    <stop offset="0.54" stopColor="#420712" />
+                    <stop offset="1" stopColor="#24020a" />
                   </radialGradient>
                   <linearGradient id="env-wax-gold" x1="1" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#f5dfb2" />
-                    <stop offset="0.45" stopColor="#c89e5a" />
-                    <stop offset="1" stopColor="#7d5928" />
+                    <stop offset="0" stopColor="#e8d6b2" />
+                    <stop offset="0.45" stopColor="#b08e58" />
+                    <stop offset="1" stopColor="#614624" />
                   </linearGradient>
                   <filter id="env-wax-shadow" x="-30%" y="-30%" width="160%" height="160%">
-                    <feDropShadow dx="-2.2" dy="4.6" stdDeviation="3.4" floodColor="#1c0d09" floodOpacity="0.56" />
+                    <feDropShadow dx="-2.2" dy="4.6" stdDeviation="3.4" floodColor="#090d18" floodOpacity="0.62" />
                   </filter>
                 </defs>
 
                 <g filter="url(#env-wax-shadow)">
-                  {/* Organic poured oxblood wax mass */}
+                  {/* Organic poured wax mass */}
                   <path d={WAX_OUTER_PATH} fill="url(#env-wax-outer)" />
 
-                  {/* Thick rounded upper-right melted rim specular highlight (facing moon!) */}
+                  {/* Cool-silvered upper-right moonlight rim specular */}
                   <path
                     d="M 38 6.4 C 46 6.2, 54 9.6, 59.5 17 C 63 22, 64.5 27.5, 64.5 33"
                     fill="none"
-                    stroke="#d96b78"
-                    strokeOpacity="0.52"
-                    strokeWidth="2.4"
+                    stroke="#cf9ea8"
+                    strokeOpacity="0.46"
+                    strokeWidth="2.1"
                     strokeLinecap="round"
                   />
                   {/* Deep lower-left pooled wax occlusion */}
                   <path
                     d="M 10 43 C 12 52, 20 61, 32 64.2 C 39 65.8, 45 64.6, 51 61"
                     fill="none"
-                    stroke="#1f0206"
-                    strokeOpacity="0.58"
+                    stroke="#140105"
+                    strokeOpacity="0.66"
                     strokeWidth="2.6"
                     strokeLinecap="round"
                   />
 
                   {/* Raised stamped die ridge + recessed center bed */}
-                  <circle cx="36" cy="36" r="21.8" fill="none" stroke="#c44757" strokeOpacity="0.34" strokeWidth="1.5" />
+                  <circle cx="36" cy="36" r="21.8" fill="none" stroke="#9e4554" strokeOpacity="0.32" strokeWidth="1.5" />
                   <circle
                     cx="36"
                     cy="36"
                     r="19.6"
                     fill="url(#env-wax-bed)"
-                    stroke="#280207"
-                    strokeOpacity="0.62"
+                    stroke="#1f0206"
+                    strokeOpacity="0.68"
                     strokeWidth="1.5"
                   />
-                  {/* Sharp inner lip catch-light bottom-left (inside concave bowl facing upper-right light) */}
                   <path
                     d="M 21.5 48.5 A 19 19 0 0 0 51.5 46.5"
                     fill="none"
-                    stroke="#b84252"
-                    strokeOpacity="0.32"
+                    stroke="#963d4c"
+                    strokeOpacity="0.28"
                     strokeWidth="1.1"
                     strokeLinecap="round"
                   />
-                  {/* Inner shadow cast upper-right inside concave brass-die cavity */}
                   <path
                     d="M 22 23 A 19 19 0 0 1 51.5 24.5"
                     fill="none"
-                    stroke="#1b0105"
-                    strokeOpacity="0.62"
+                    stroke="#140104"
+                    strokeOpacity="0.68"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                   />
 
                   {/* Embossed antique-gold heart emblem */}
                   <g transform="translate(22.2, 23.2) scale(0.575)">
-                    <path d={HEART_PATH} transform="translate(-1.6, 2.2)" fill="#1d0206" opacity="0.68" />
+                    <path d={HEART_PATH} transform="translate(-1.6, 2.2)" fill="#160105" opacity="0.72" />
                     <path
                       d={HEART_PATH}
                       fill="url(#env-wax-gold)"
-                      stroke="#69481e"
-                      strokeOpacity="0.45"
+                      stroke="#4e3819"
+                      strokeOpacity="0.48"
                       strokeWidth="0.9"
                     />
                     <path
                       d="M 31.5 6.8 Q 37 6.4, 38.6 12"
-                      stroke="#fff3d8"
-                      strokeOpacity="0.46"
-                      strokeWidth="1.6"
+                      stroke="#eef3fc"
+                      strokeOpacity="0.42"
+                      strokeWidth="1.5"
                       strokeLinecap="round"
                       fill="none"
                     />
                   </g>
 
-                  {/* Tiny realistic wax specular pinpoints facing upper-right moon */}
-                  <circle cx="53.5" cy="18.2" r="1.9" fill="#ffe9eb" opacity="0.46" />
-                  <circle cx="57" cy="22.8" r="0.95" fill="#ffe9eb" opacity="0.34" />
-                  {/* Subtle poured air micro-dimple */}
-                  <circle cx="15.4" cy="39" r="0.9" fill="#2a0309" opacity="0.45" />
+                  {/* Tiny cool moonlight specular pinpoints */}
+                  <circle cx="53.5" cy="18.2" r="1.7" fill="#e8effc" opacity="0.42" />
+                  <circle cx="57" cy="22.8" r="0.85" fill="#e8effc" opacity="0.3" />
+                  <circle cx="15.4" cy="39" r="0.9" fill="#1e0207" opacity="0.48" />
                 </g>
               </svg>
             </div>

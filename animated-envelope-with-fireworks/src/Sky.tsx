@@ -300,20 +300,20 @@ function RealisticMoon() {
     const half = size * 0.5;
     const radius = size * 0.482;
 
-    // Upper-right sunlight vector (matches scene; ~92% waxing gibbous with natural terminator)
-    const lx = 0.4;
-    const ly = -0.3;
+    // Soft atmospheric lunar phase: subtle upper-right sunlight (~90% waxing gibbous)
+    const lx = 0.42;
+    const ly = -0.28;
     const lz = Math.sqrt(1 - lx * lx - ly * ly);
 
     const rng = mulberry32(4207);
-    const craters = Array.from({ length: 85 }, () => {
+    const craters = Array.from({ length: 80 }, () => {
       const a = rng() * Math.PI * 2;
       const d = Math.sqrt(rng()) * 0.9;
       return {
         x: Math.cos(a) * d,
         y: Math.sin(a) * d,
-        r: 0.011 + Math.pow(rng(), 2.6) * 0.068,
-        depth: 0.16 + rng() * 0.34,
+        r: 0.012 + Math.pow(rng(), 2.6) * 0.066,
+        depth: 0.14 + rng() * 0.28,
         seed: Math.floor(rng() * 1000),
       };
     });
@@ -324,7 +324,7 @@ function RealisticMoon() {
         const dy = (py + 0.5 - half) / radius;
         const r2 = dx * dx + dy * dy;
         const idx = (py * size + px) * 4;
-        if (r2 > 1.02) {
+        if (r2 > 1.03) {
           data[idx + 3] = 0;
           continue;
         }
@@ -335,11 +335,10 @@ function RealisticMoon() {
         const sx = dx / (0.46 + 0.54 * nz);
         const sy = dy / (0.46 + 0.54 * nz);
 
-        // Multi-octave rocky highland & regolith micro-texture
+        // Multi-octave rocky highland & regolith micro-texture (softened slightly for Earth atmospheric seeing)
         const baseN = fbm(sx * 2.9 + 4.2, sy * 2.9 + 1.9, 5, 11);
-        const midN = fbm(sx * 8.4 + 1.3, sy * 8.4 + 6.7, 4, 29);
-        const fineN = fbm(sx * 22 + 3.1, sy * 22 + 9.4, 3, 47);
-        const gritN = noise2(sx * 46 + 2, sy * 46 + 8, 83);
+        const midN = fbm(sx * 8.2 + 1.3, sy * 8.2 + 6.7, 4, 29);
+        const fineN = fbm(sx * 19 + 3.1, sy * 19 + 9.4, 3, 47);
 
         // Organic domain-warped dark basaltic maria
         const wx = dx + (baseN - 0.5) * 0.18 + (midN - 0.5) * 0.07;
@@ -356,18 +355,17 @@ function RealisticMoon() {
             mare = Math.max(mare, t * t * (3 - 2 * t) * m.strength);
           }
         }
-        mare = Math.min(0.8, mare * (0.7 + midN * 0.5 + fineN * 0.22));
+        mare = Math.min(0.76, mare * (0.7 + midN * 0.45 + fineN * 0.18));
 
-        // Highland albedo minus maria, textured by fine lunar regolith grit
+        // Luminous atmospheric contrast with iconic sapphire-slate maria visible through night air
         let albedo =
-          0.79 +
-          (baseN - 0.5) * 0.19 +
-          (midN - 0.5) * 0.16 +
-          (fineN - 0.5) * 0.12 +
-          (gritN - 0.5) * 0.065;
-        albedo = albedo * (1 - mare * 0.52) + 0.22 * mare * 0.24;
+          0.84 +
+          (baseN - 0.5) * 0.14 +
+          (midN - 0.5) * 0.12 +
+          (fineN - 0.5) * 0.08;
+        albedo = albedo * (1 - mare * 0.45) + 0.32 * mare * 0.16;
 
-        // Irregular noise-broken wispy ejecta rays (no symmetrical flower petals!)
+        // Irregular wispy Tycho / Copernicus ejecta rays
         let rayLight = 0;
         for (const rc of RAY_CRATERS) {
           const cdx = dx - rc.x;
@@ -375,25 +373,24 @@ function RealisticMoon() {
           const cd = Math.sqrt(cdx * cdx + cdy * cdy);
           if (cd < rc.len) {
             const ang = Math.atan2(cdy, cdx);
-            // Irregular angular bands broken up by multi-frequency noise along radius & angle
             const dirX = Math.cos(ang);
             const dirY = Math.sin(ang);
             const streakA = fbm(dirX * 5.2 + rc.seed * 0.13, dirY * 5.2 + cd * 0.9, 3, rc.seed);
             const streakB = noise2(dirX * 13 + cd * 2.4, dirY * 13 - cd * 1.1, rc.seed + 19);
             const rayMask = Math.pow(Math.max(0, (streakA * 0.65 + streakB * 0.35 - 0.48) * 2.1), 2.4);
             const falloff = Math.pow(1 - cd / rc.len, 1.55);
-            rayLight += rayMask * falloff * rc.bright * 0.34;
+            rayLight += rayMask * falloff * rc.bright * 0.24;
             if (cd < rc.r * 1.5) {
               const halo = Math.max(0, 1 - cd / (rc.r * 1.5));
-              rayLight += halo * halo * 0.18 * (0.7 + fineN * 0.5);
+              rayLight += halo * halo * 0.12 * (0.7 + fineN * 0.5);
             }
           }
         }
-        albedo = Math.min(1.02, albedo + rayLight);
+        albedo = Math.min(1.0, albedo + rayLight);
 
-        // Soft terrain-integrated craters (blended with local noise so they never look drawn!)
-        let nx = dx + (fineN - 0.5) * 0.12;
-        let ny = dy + (midN - 0.5) * 0.08;
+        // Soft terrain-integrated craters
+        let nx = dx + (fineN - 0.5) * 0.09;
+        let ny = dy + (midN - 0.5) * 0.06;
         let cz = nz;
         let cTint = 0;
         for (let c = 0; c < craters.length; c++) {
@@ -408,18 +405,18 @@ function RealisticMoon() {
           if (u < 1.38 && d > 0.0001) {
             const slope =
               u < 0.8
-                ? Math.sin((u / 0.8) * Math.PI * 0.5) * 0.18 * cr.depth
+                ? Math.sin((u / 0.8) * Math.PI * 0.5) * 0.13 * cr.depth
                 : u < 1.06
-                  ? -Math.sin(((u - 0.8) / 0.26) * Math.PI) * 0.26 * cr.depth
-                  : -Math.pow((1.38 - u) / 0.32, 1.6) * 0.09 * cr.depth;
+                  ? -Math.sin(((u - 0.8) / 0.26) * Math.PI) * 0.19 * cr.depth
+                  : -Math.pow((1.38 - u) / 0.32, 1.6) * 0.065 * cr.depth;
             nx += (cdx / d) * slope;
             ny += (cdy / d) * slope;
             const fade = Math.max(0, 1 - mare * 0.35);
             cTint +=
               (u > 0.85 && u < 1.1
-                ? 0.03 * cr.depth
+                ? 0.022 * cr.depth
                 : u < 0.78
-                  ? -0.022 * cr.depth
+                  ? -0.015 * cr.depth
                   : 0) * fade;
           }
         }
@@ -428,31 +425,28 @@ function RealisticMoon() {
         ny /= nLen;
         cz /= nLen;
 
-        // Dusty Hapke/Oren-Nayar lunar shading + soft earthshine limb glow
+        // Luminous atmospheric lunar shading (designed for mix-blend-mode: screen — dark side fades into Rayleigh sky!)
         const ndl = nx * lx + ny * ly + cz * lz;
         const lit = Math.max(0, ndl);
-        const phase = Math.pow(lit, 0.48);
-        const limb = Math.pow(nz, 0.22);
-        const earthshine = 0.08 + 0.07 * (1 - lit);
-        const shade = phase * (0.86 + 0.14 * limb) + earthshine * (1 - phase * 0.82);
+        const phase = Math.pow(lit, 0.42);
+        const limb = Math.pow(nz, 0.2);
+        // Subtle blue earthshine on dark crescent (never black/darker than the sky!)
+        const earthshine = 0.055 * (1 - phase);
+        const shade = phase * (0.9 + 0.1 * limb);
 
         const lum = Math.min(1, Math.max(0, (albedo + cTint) * shade));
 
-        // Authentic neutral silver-ivory lunar tone with cool slate maria & faint blue earthshine
-        const warmR = 1.01 - mare * 0.05;
-        const warmG = 0.995 - mare * 0.02;
-        const warmB = 0.955 + mare * 0.045 + earthshine * 0.28;
+        // Cool pearlescent atmospheric moonlight with natural sapphire-tinted basalt maria & sky-matched terminator
+        const rCol = Math.min(255, Math.round((lum * (0.96 - mare * 0.08) + earthshine * 0.35) * 238));
+        const gCol = Math.min(255, Math.round((lum * (0.985 - mare * 0.03) + earthshine * 0.58) * 242));
+        const bCol = Math.min(255, Math.round((lum * (1.02 + mare * 0.05) + earthshine * 1.0) * 250));
 
-        const rCol = Math.min(255, Math.round(lum * 250 * warmR));
-        const gCol = Math.min(255, Math.round(lum * 248 * warmG));
-        const bCol = Math.min(255, Math.round(lum * 242 * warmB));
-
-        // Soft feathered edge blending naturally into atmospheric Mie corona
-        const edgeAlpha = rr > 0.975 ? Math.max(0, 1 - (rr - 0.975) / 0.042) : 1;
+        // Soft feathered edge matching Earth atmospheric halo scatter
+        const edgeAlpha = rr > 0.945 ? Math.max(0, 1 - (rr - 0.945) / 0.082) : 1;
         data[idx] = rCol;
         data[idx + 1] = gCol;
         data[idx + 2] = bCol;
-        data[idx + 3] = Math.round(edgeAlpha * 255);
+        data[idx + 3] = Math.round(edgeAlpha * edgeAlpha * 255);
       }
     }
 
@@ -464,8 +458,9 @@ function RealisticMoon() {
       className="moon-wrap pointer-events-none absolute right-[6%] top-[6%] h-16 w-16 sm:h-24 sm:w-24"
       aria-hidden
     >
-      {/* Multi-stage atmospheric Mie-scattering corona */}
+      {/* Seamless multi-stage atmospheric Mie-scattering corona & faint ice-halo veil */}
       <div className="moon-corona" />
+      <div className="moon-veil" />
       <canvas
         ref={canvasRef}
         className="moon-disc relative z-10 h-full w-full rounded-full"

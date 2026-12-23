@@ -41,26 +41,41 @@ body,
   50% { opacity: 1; }
 }
 
-/* Multi-stage atmospheric Mie-scattering lunar corona */
+/* Multi-stage atmospheric Mie-scattering lunar corona + screen-blended disc */
+.moon-wrap {
+  mix-blend-mode: screen;
+}
 .moon-corona {
   position: absolute;
-  inset: -165%;
+  inset: -210%;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(
     circle,
-    rgba(244, 238, 224, 0.3) 14%,
-    rgba(196, 212, 238, 0.15) 26%,
-    rgba(136, 166, 212, 0.065) 46%,
-    rgba(96, 128, 178, 0.02) 66%,
-    transparent 82%
+    rgba(220, 232, 250, 0.34) 10%,
+    rgba(164, 194, 236, 0.16) 22%,
+    rgba(104, 142, 198, 0.068) 40%,
+    rgba(64, 98, 152, 0.024) 60%,
+    transparent 78%
+  );
+  filter: blur(6px);
+}
+.moon-veil {
+  position: absolute;
+  inset: -88%;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(232, 240, 252, 0.24) 26%,
+    rgba(176, 206, 242, 0.09) 48%,
+    rgba(130, 166, 218, 0.03) 68%,
+    transparent 84%
   );
   filter: blur(4px);
 }
 .moon-disc {
-  box-shadow:
-    0 0 18px 2px rgba(244, 238, 222, 0.28),
-    0 0 48px 12px rgba(196, 214, 240, 0.14);
+  filter: blur(0.35px);
 }
 
 .win-tw { animation: winTw 4.8s steps(1) infinite; }
@@ -102,19 +117,19 @@ body,
 .env-away { transition: transform 0.9s cubic-bezier(0.6, -0.2, 0.3, 1), opacity 0.7s ease; }
 .env-away.away { transform: translateY(70vh) rotate(5deg); opacity: 0; }
 
-/* Soft atmospheric lunar backlight behind envelope */
+/* Soft cool atmospheric lunar backlight behind envelope */
 .env-aura {
   position: absolute;
-  inset: -48px -56px;
+  inset: -56px -64px;
   border-radius: 50%;
   background: radial-gradient(
-    ellipse at 65% 32%,
-    rgba(232, 222, 206, 0.16) 0%,
-    rgba(168, 188, 220, 0.08) 40%,
-    transparent 72%
+    ellipse at 65% 30%,
+    rgba(182, 206, 238, 0.15) 0%,
+    rgba(118, 148, 198, 0.075) 42%,
+    transparent 74%
   );
   pointer-events: none;
-  filter: blur(14px);
+  filter: blur(16px);
   transition: opacity 0.5s, transform 0.5s;
 }
 .env-aura.idle { animation: auraPulse 5.4s ease-in-out infinite; }
@@ -219,26 +234,29 @@ body,
 .env.paper-up .env-paper { transform: translateY(-146px) rotate(-1.5deg); }
 .paper-sheet {
   position: relative; width: 100%; height: 100%; overflow: hidden;
-  background: radial-gradient(120% 95% at 75% 0%, #fbf7ef, #ece2d1);
+  background:
+    linear-gradient(to top, rgba(204, 152, 112, 0.14) 0%, transparent 28%),
+    radial-gradient(120% 95% at 78% 0%, #d7dce5, #b8becb 58%, #9aa1b2 100%);
   border-radius: 2px;
   box-shadow:
-    0 -4px 16px rgba(0, 0, 0, 0.36),
-    0 2px 6px rgba(0, 0, 0, 0.24),
-    inset 0 0 0 1px rgba(172, 148, 114, 0.42);
+    0 -4px 16px rgba(2, 5, 12, 0.48),
+    0 2px 6px rgba(2, 5, 12, 0.34),
+    inset 0 1px 0 rgba(232, 240, 252, 0.52),
+    inset 0 0 0 1px rgba(96, 108, 132, 0.34);
 }
 .paper-grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.065; mix-blend-mode: multiply;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.075; mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 120px 120px;
 }
 .paper-frame {
   position: absolute; inset: 7px;
-  border: 0.75px solid rgba(154, 126, 86, 0.38);
+  border: 0.75px solid rgba(72, 66, 78, 0.34);
   pointer-events: none;
 }
 .paper-frame-inner {
   position: absolute; inset: 10px;
-  border: 0.5px solid rgba(154, 126, 86, 0.22);
+  border: 0.5px solid rgba(72, 66, 78, 0.18);
   pointer-events: none;
 }
 
@@ -319,41 +337,47 @@ body,
   position: relative;
   border-radius: 3px;
   overflow: hidden;
-  color: #2f2324;
+  color: #191520;
   font-family: var(--font-serif);
   font-size: clamp(1.02rem, 3.3vw, 1.16rem);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.56;
   background:
-    radial-gradient(125% 95% at 82% 4%, #fcf9f2 0%, #f5efe3 52%, #e8dcc8 100%);
+    linear-gradient(to top, rgba(204, 148, 104, 0.14) 0%, transparent 24%),
+    radial-gradient(125% 98% at 86% 2%, #d5dae4 0%, #bcc1ce 52%, #9da3b2 100%);
   box-shadow:
-    -8px 34px 70px rgba(0, 0, 0, 0.72),
-    0 2px 10px rgba(0, 0, 0, 0.32),
-    0 0 60px rgba(214, 186, 140, 0.12),
-    inset 0 0 0 1px rgba(154, 128, 92, 0.32);
+    -10px 36px 76px rgba(2, 4, 10, 0.8),
+    0 2px 12px rgba(2, 5, 12, 0.45),
+    0 0 64px rgba(138, 168, 214, 0.14),
+    inset 0 1px 0 rgba(232, 240, 254, 0.52),
+    inset -1px 0 0 rgba(218, 230, 248, 0.28),
+    inset 0 -1px 0 rgba(198, 152, 112, 0.24),
+    inset 0 0 0 1px rgba(68, 78, 98, 0.34);
   animation: cardFloat 7s ease-in-out infinite 1.2s;
 }
 .letter-grain {
   position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  opacity: 0.075; mix-blend-mode: multiply;
+  opacity: 0.085; mix-blend-mode: multiply;
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 4px, rgba(96, 76, 54, 0.12) 4px 4.6px),
+    repeating-linear-gradient(to bottom, transparent 0 4px, rgba(36, 42, 62, 0.14) 4px 4.6px),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 100% 100%, 140px 140px;
 }
 .letter-border {
   position: absolute; inset: 10px; pointer-events: none; z-index: 2;
-  border: 0.75px solid rgba(156, 128, 86, 0.32);
-  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 3.6px rgba(156, 128, 86, 0.18);
+  border: 0.75px solid rgba(72, 66, 78, 0.32);
+  box-shadow: inset 0 0 0 3px transparent, inset 0 0 0 3.6px rgba(72, 66, 78, 0.16);
 }
-/* Authentic tri-fold paper creases matching the envelope pocket */
+/* Authentic soft tri-fold paper bends matching the moonlit envelope pocket */
 .letter-crease {
-  position: absolute; left: 0; right: 0; height: 6px; pointer-events: none; z-index: 2;
+  position: absolute; left: 0; right: 0; height: 14px; margin-top: -7px; pointer-events: none; z-index: 2;
   background: linear-gradient(
     to bottom,
-    rgba(255, 253, 248, 0.55) 0%,
-    rgba(130, 108, 82, 0.13) 48%,
-    rgba(255, 253, 248, 0.25) 100%
+    rgba(228, 236, 250, 0) 0%,
+    rgba(228, 236, 250, 0.2) 32%,
+    rgba(24, 30, 48, 0.1) 52%,
+    rgba(228, 236, 250, 0.08) 72%,
+    rgba(228, 236, 250, 0) 100%
   );
 }
 .letter-crease-top { top: 33.3%; }
@@ -376,21 +400,21 @@ body,
   font-weight: 400;
   line-height: 1.05;
   margin-bottom: 0.9rem;
-  color: #6b1d2b;
+  color: #4c1523;
 }
 .sign {
   font-family: var(--font-script);
   font-size: clamp(1.85rem, 5.2vw, 2.15rem);
   line-height: 1.1;
-  color: #6b1d2b;
+  color: #4c1523;
   margin-top: 0.15rem;
 }
-.ink-em { font-style: italic; font-weight: 600; color: #7e2130; }
-.ink-aside { font-style: italic; color: #6e5250; }
+.ink-em { font-style: italic; font-weight: 600; color: #5e1828; }
+.ink-aside { font-style: italic; color: #3c3442; }
 .hl {
   font-weight: 600;
-  color: #541621;
-  border-bottom: 1.25px solid rgba(176, 134, 72, 0.62);
+  color: #36101c;
+  border-bottom: 1.25px solid rgba(116, 88, 52, 0.65);
   padding-bottom: 0.5px;
 }
 
