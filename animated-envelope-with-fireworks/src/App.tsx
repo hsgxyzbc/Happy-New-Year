@@ -173,7 +173,7 @@ export default function App() {
   );
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#04061a] select-none">
+    <div className="fixed inset-0 overflow-hidden bg-[#02050c] select-none">
       <SkyBackdrop />
 
       <canvas ref={canvasRef} className="absolute inset-0 z-10 h-full w-full cursor-crosshair touch-none" />

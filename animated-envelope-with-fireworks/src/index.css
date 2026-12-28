@@ -11,25 +11,26 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #04061a;
+  background: #02050c;
   -webkit-tap-highlight-color: transparent;
 }
 
 /* ------------------------------ SKY ------------------------------ */
 .sky {
   background:
-    radial-gradient(120% 60% at 50% 105%, rgba(255, 120, 150, 0.22), transparent 60%),
-    linear-gradient(to top, #3b1b52 0%, #221650 18%, #0f1236 45%, #070a26 75%, #04061a 100%);
+    radial-gradient(38% 36% at 89% 13%, rgba(255, 224, 158, 0.13), rgba(164, 194, 236, 0.04) 46%, transparent 76%),
+    radial-gradient(108% 46% at 50% 105%, rgba(212, 144, 88, 0.24), rgba(88, 106, 146, 0.1) 44%, transparent 74%),
+    linear-gradient(to top, #212e45 0%, #13213a 18%, #091326 44%, #050a18 74%, #02040a 100%);
 }
 .glow {
   mix-blend-mode: screen;
   opacity: 0;
 }
 .star-tw {
-  animation: starTwinkle var(--d, 3.4s) ease-in-out infinite;
+  animation: starTwinkle var(--d, 3.6s) ease-in-out infinite;
 }
 @keyframes starTwinkle {
-  0%, 100% { opacity: 0.28; }
+  0%, 100% { opacity: 0.34; }
   50% { opacity: 1; }
 }
 .cancer-star-tw {
@@ -43,83 +44,9 @@ body,
   background: radial-gradient(circle at 35% 35%, #fffbea 0%, #ffeab0 55%, #f3cf86 100%);
   box-shadow: 0 0 40px 10px rgba(255, 233, 170, 0.35), 0 0 120px 40px rgba(255, 214, 140, 0.14);
 }
-.shooting-star {
-  position: absolute;
-  height: 2px;
-  border-radius: 999px;
-  transform-origin: 100% 50%;
-  opacity: 0;
-  background: linear-gradient(
-    to left,
-    var(--core, #fff) 0%,
-    var(--tint, #ffe3a8) 18%,
-    rgba(190, 215, 255, 0.35) 50%,
-    transparent 100%
-  );
-  box-shadow: 0 0 6px rgba(255, 240, 210, 0.45);
-  animation: shootMeteor var(--dur, 14s) cubic-bezier(0.22, 0.6, 0.36, 1) infinite;
-  animation-delay: var(--delay, 3s);
-}
-/* Luminous glowing coma head sitting cleanly at the leading tip */
-.shooting-star::before {
-  content: "";
-  position: absolute;
-  right: -3px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, var(--tint, #ffe3a8) 45%, transparent 75%);
-  box-shadow:
-    0 0 10px 2px rgba(255, 255, 255, 0.9),
-    0 0 22px 5px var(--tint, #ffe3a8);
-}
-/* Soft ionized plasma wake trailing behind the bright streak */
-.shooting-star::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 118%;
-  height: 7px;
-  transform: translateY(-50%);
-  border-radius: 999px;
-  background: linear-gradient(
-    to left,
-    rgba(255, 255, 255, 0.36) 0%,
-    var(--tint, #ffe3a8) 14%,
-    rgba(165, 200, 255, 0.14) 55%,
-    transparent 100%
-  );
-  filter: blur(3px);
-  opacity: 0.55;
-}
-@keyframes shootMeteor {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--angle, 152deg)) translateX(0) scaleX(0.45);
-  }
-  1.4% {
-    opacity: 1;
-    transform: rotate(var(--angle, 152deg)) translateX(calc(var(--travel, 360px) * 0.18)) scaleX(1);
-  }
-  5.5% {
-    opacity: 0.92;
-    transform: rotate(var(--angle, 152deg)) translateX(calc(var(--travel, 360px) * 0.72)) scaleX(1.06);
-  }
-  9% {
-    opacity: 0;
-    transform: rotate(var(--angle, 152deg)) translateX(var(--travel, 360px)) scaleX(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--angle, 152deg)) translateX(var(--travel, 360px)) scaleX(0.75);
-  }
-}
-.win-tw { animation: winTw 3.4s steps(1) infinite; }
+.win-tw { animation: winTw 4.8s steps(1) infinite; }
 @keyframes winTw { 0%, 70% { opacity: 0.9; } 71%, 100% { opacity: 0.1; } }
-.beacon { animation: beacon 1.8s ease-in-out infinite; }
+.beacon { animation: beacon 2.1s ease-in-out infinite; }
 @keyframes beacon { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
 
 /* ------------------------------ COPY ------------------------------ */
@@ -470,5 +397,5 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .shooting-star, .star-tw, .cancer-star-tw, .show-dot { animation: none; }
+  .env-float, .env-shadow, .env-aura.idle, .env-sheen-group, .star-tw, .cancer-star-tw, .show-dot { animation: none; }
 }
