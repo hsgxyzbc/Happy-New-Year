@@ -9,6 +9,14 @@
  *  - synthesised launch whistle / boom / crackle / chimes (no assets)
  * ------------------------------------------------------------------ */
 
+import {
+  detectInitialTier,
+  TIER_ORDER,
+  TIER_PROFILES,
+  type CapabilityProfile,
+  type QualityTier,
+} from './deviceProfile';
+
 const TAU = Math.PI * 2;
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -361,8 +369,6 @@ class Sfx {
 
 /* ------------------------------ ENGINE ------------------------------ */
 
-const MAX_SPARKS = 5000;
-
 export class FireworksEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -384,18 +390,36 @@ export class FireworksEngine {
   private autoTimer = 1.0;
   private glowLevel = 0;
   private resizeObs: ResizeObserver;
+  private tier: QualityTier;
+  private profile: CapabilityProfile;
+  /** Runtime adaptation can climb at most one tier above the detected starting point. */
+  private maxTierIndex: number;
+  private perfFrames = 0;
+  private perfTime = 0;
+  private goodWindows = 0;
   readonly sfx = new Sfx();
 
   constructor(canvas: HTMLCanvasElement, glowEl: HTMLElement | null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.glowEl = glowEl;
+    this.tier = detectInitialTier();
+    this.profile = TIER_PROFILES[this.tier];
+    this.maxTierIndex = Math.min(
+      TIER_ORDER.length - 1,
+      TIER_ORDER.indexOf(this.tier) + 1,
+    );
     this.resize();
     this.resizeObs = new ResizeObserver(() => this.resize());
     this.resizeObs.observe(canvas);
     canvas.addEventListener('pointerdown', this.onPointer);
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.tick);
+  }
+
+  /** Current adaptive quality tier (useful for diagnostics / debugging). */
+  get qualityTier() {
+    return this.tier;
   }
 
   destroy() {
@@ -408,6 +432,38 @@ export class FireworksEngine {
     this.clearSet(this.volleyTimers);
     this.resizeObs.disconnect();
     this.canvas.removeEventListener('pointerdown', this.onPointer);
+  }
+
+  /** Step quality down when frames are slow, back up only after sustained fast frames. */
+  private updatePerf(rawDt: number) {
+    if (rawDt > 0.25) return; // tab was backgrounded / paused
+    this.perfFrames++;
+    this.perfTime += rawDt;
+    if (this.perfTime < 1.1) return;
+
+    const avg = this.perfTime / this.perfFrames;
+    this.perfFrames = 0;
+    this.perfTime = 0;
+    const idx = TIER_ORDER.indexOf(this.tier);
+
+    if (avg > 0.028 && idx > 0) {
+      this.setTierIndex(idx - 1);
+      this.goodWindows = 0;
+    } else if (avg < 0.018 && idx < this.maxTierIndex && this.sparks.length > 80) {
+      this.goodWindows++;
+      if (this.goodWindows >= 4) {
+        this.setTierIndex(idx + 1);
+        this.goodWindows = 0;
+      }
+    } else {
+      this.goodWindows = 0;
+    }
+  }
+
+  private setTierIndex(idx: number) {
+    this.tier = TIER_ORDER[idx];
+    this.profile = TIER_PROFILES[this.tier];
+    this.resize();
   }
 
   private clearSet(set: Set<number>) {
@@ -456,7 +512,7 @@ export class FireworksEngine {
 
   private queueShowLoop(runId: number) {
     if (!this.showActive || runId !== this.showRunId) return;
-    const at = (fn: () => void, ms: number) => {
+    const loop = (fn: () => void, ms: number) => {
       this.schedule(
         this.showTimers,
         () => {
@@ -466,6 +522,11 @@ export class FireworksEngine {
         ms,
       );
     };
+    // Thin choreographed cues on lower-capability devices while keeping the show's rhythm.
+    const at = (fn: () => void, ms: number) =>
+      loop(() => {
+        if (Math.random() <= this.profile.showDensity) fn();
+      }, ms);
 
     const rainbow: Color[] = [
       [345, 95, 66],
@@ -543,7 +604,7 @@ export class FireworksEngine {
     }, 17200);
 
     // Pause briefly for golden embers to shimmer, then loop seamlessly
-    at(() => this.queueShowLoop(runId), 20600);
+    loop(() => this.queueShowLoop(runId), 20600);
   }
 
   unlockAudio() {
@@ -572,6 +633,8 @@ export class FireworksEngine {
   launch(
     o: { x?: number; targetY?: number; type?: ShellType; color?: Color; size?: number } = {},
   ) {
+    // Hard cap on in-flight rockets keeps rapid taps / volleys from overloading weak devices.
+    if (this.rockets.length >= this.profile.maxRockets) return;
     const tx = clamp(o.x ?? rand(0.12, 0.88) * this.w, this.w * 0.05, this.w * 0.95);
     const x0 = clamp(tx + rand(-0.1, 0.1) * this.w, this.w * 0.05, this.w * 0.95);
     const ty = clamp(o.targetY ?? rand(0.13, 0.42) * this.h, 50, this.h * 0.78);
@@ -618,7 +681,7 @@ export class FireworksEngine {
     at(() => this.launch({ x: w * 0.22, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.02 }), 0);
     at(() => this.launch({ x: w * 0.78, targetY: h * 0.3, type: 'heart', color: HEART_PINK, size: 1.02 }), 220);
 
-    const n = 14;
+    const n = Math.max(5, Math.round(14 * this.profile.showDensity));
     for (let i = 0; i < n; i++) {
       at(() => {
         const x = (((i % 7) + 0.5) / 7) * w + rand(-30, 30);
@@ -641,7 +704,7 @@ export class FireworksEngine {
 
   private resize() {
     const rect = this.canvas.getBoundingClientRect();
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(this.profile.dprCap, window.devicePixelRatio || 1);
     this.w = rect.width;
     this.h = rect.height;
     this.canvas.width = Math.round(this.w * this.dpr);
@@ -667,7 +730,7 @@ export class FireworksEngine {
       cool?: boolean;
     },
   ) {
-    if (this.sparks.length >= MAX_SPARKS) return;
+    if (this.sparks.length >= this.profile.maxSparks) return;
     const sat = o.s ?? 100;
     this.sparks.push({
       x,
@@ -687,13 +750,14 @@ export class FireworksEngine {
       tw: o.tw ?? 0,
       sub: o.sub ?? false,
       phase: Math.random() * TAU,
-      halo: o.halo ?? true,
+      halo: (o.halo ?? true) && this.profile.halo,
       cool: o.cool ?? sat >= 20,
     });
   }
 
   private explode(x: number, y: number, type: ShellType, c: Color, size: number) {
     const S = Math.min(this.h * 0.78, this.w * 0.95) * clamp(size, 0.7, 1.4);
+    const N = (n: number) => Math.max(6, Math.round(n * this.profile.particleScale));
     const hue = c[0];
     const sat = c[1];
     const isWhite = sat < 20;
@@ -702,7 +766,9 @@ export class FireworksEngine {
     this.sfx.boom(clamp(0.5 + size * 0.35, 0.4, 1), pan, 0.06 + dist * 0.18);
 
     // Dual-layer canvas sky flash + subtle horizon screen glow behind skyline
-    this.flashes.push({ x, y, h: hue, isWhite, a: 1, scale: clamp(size, 0.8, 1.35) });
+    if (this.flashes.length < this.profile.maxFlashes) {
+      this.flashes.push({ x, y, h: hue, isWhite, a: 1, scale: clamp(size, 0.8, 1.35) });
+    }
     this.glowLevel = Math.min(0.95, this.glowLevel + 0.38);
     if (this.glowEl) {
       this.glowEl.style.background = `radial-gradient(120% 70% at ${((x / this.w) * 100).toFixed(0)}% 100%, hsla(${quantHue(
@@ -733,7 +799,7 @@ export class FireworksEngine {
 
     switch (type) {
       case 'peony': {
-        for (let i = 0; i < 190; i++) {
+        for (let i = 0, n = N(190); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.45 + 0.55 * Math.sqrt(Math.random())) * rand(0.9, 1.0);
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -744,7 +810,7 @@ export class FireworksEngine {
           });
         }
         // glowing inner core shifted +20° for jewel-like depth
-        for (let i = 0; i < 50; i++) {
+        for (let i = 0, n = N(50); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * 0.4 * Math.sqrt(Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -757,7 +823,7 @@ export class FireworksEngine {
         break;
       }
       case 'chrysanthemum': {
-        for (let i = 0; i < 150; i++) {
+        for (let i = 0, n = N(150); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.7 + 0.3 * Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -773,7 +839,7 @@ export class FireworksEngine {
       }
       case 'willow': {
         const wh = isWhite ? 40 : hue === GOLD[0] ? 40 : Math.random() < 0.75 ? 40 : hue;
-        for (let i = 0; i < 120; i++) {
+        for (let i = 0, n = N(120); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.35 + 0.5 * Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -791,8 +857,8 @@ export class FireworksEngine {
       case 'ring': {
         const tilt = 0.35 + Math.random() * 0.6;
         const rot = Math.random() * TAU;
-        ring(100, S * 0.85, { max: 2.1, drag: 0.955, grav: this.h * 0.02, size: 1.1 }, tilt, rot);
-        for (let i = 0; i < 40; i++) {
+        ring(N(100), S * 0.85, { max: 2.1, drag: 0.955, grav: this.h * 0.02, size: 1.1 }, tilt, rot);
+        for (let i = 0, n = N(40); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * 0.25 * Math.random();
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -806,8 +872,9 @@ export class FireworksEngine {
       }
       case 'heart': {
         const hh = sat > 20 ? hue : 345;
-        for (let i = 0; i < 130; i++) {
-          const t = (i / 130) * TAU;
+        const count = N(130);
+        for (let i = 0; i < count; i++) {
+          const t = (i / count) * TAU;
           const k = i % 3 ? 1 : 0.55 + Math.random() * 0.2;
           const sp = S * 0.052 * k;
           const vx = 16 * Math.pow(Math.sin(t), 3) * sp;
@@ -825,7 +892,7 @@ export class FireworksEngine {
       }
       case 'crackle': {
         const ch = isWhite || Math.random() < 0.6 ? 42 : hue;
-        for (let i = 0; i < 110; i++) {
+        for (let i = 0, n = N(110); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.45 + 0.5 * Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -842,7 +909,7 @@ export class FireworksEngine {
         break;
       }
       case 'strobe': {
-        for (let i = 0; i < 130; i++) {
+        for (let i = 0, n = N(130); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.38 + 0.52 * Math.sqrt(Math.random()));
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -859,7 +926,7 @@ export class FireworksEngine {
       }
       case 'double': {
         const c2 = pickColor();
-        for (let i = 0; i < 140; i++) {
+        for (let i = 0, n = N(140); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.72 + 0.28 * Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -871,7 +938,7 @@ export class FireworksEngine {
             tw: Math.random() < 0.25 ? 1 : 0,
           });
         }
-        for (let i = 0; i < 75; i++) {
+        for (let i = 0, n = N(75); i < n; i++) {
           const a = Math.random() * TAU;
           const sp = S * (0.35 + 0.24 * Math.random());
           this.add(x, y, Math.cos(a) * sp, Math.sin(a) * sp, {
@@ -888,13 +955,20 @@ export class FireworksEngine {
   }
 
   private autoLaunch() {
+    const narrow = this.w < 640;
     if (this.mode === 'idle') {
-      // keep centre clear for the envelope/letter: pick the left or right flank
-      const left = Math.random() < 0.5;
-      const x = (left ? rand(0.08, 0.34) : rand(0.66, 0.92)) * this.w;
-      this.launch({ x, targetY: rand(0.14, 0.38) * this.h, size: 0.85 });
+      // On desktop keep the centre clear for the envelope; on phones the letter is
+      // docked at the bottom, so use the wide-open upper sky instead.
+      const x = narrow
+        ? rand(0.16, 0.84) * this.w
+        : (Math.random() < 0.5 ? rand(0.08, 0.34) : rand(0.66, 0.92)) * this.w;
+      this.launch({
+        x,
+        targetY: (narrow ? rand(0.1, 0.28) : rand(0.14, 0.38)) * this.h,
+        size: narrow ? 0.78 : 0.85,
+      });
     } else {
-      const count = Math.random() < 0.25 ? 3 : 1;
+      const count = this.profile.tier === 'minimal' || this.profile.tier === 'low' ? 1 : Math.random() < 0.25 ? 3 : 1;
       for (let i = 0; i < count; i++) {
         this.later(() => this.launch({ targetY: rand(0.12, 0.36) * this.h }), i * 230);
       }
@@ -903,8 +977,12 @@ export class FireworksEngine {
 
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick);
-    const dt = clamp((now - this.last) / 1000, 0.001, 0.05);
+    const rawDt = (now - this.last) / 1000;
     this.last = now;
+    // Don't burn battery on hidden tabs (and don't fast-forward the simulation).
+    if (document.hidden) return;
+    this.updatePerf(rawDt);
+    const dt = clamp(rawDt, 0.001, 0.05);
     const ctx = this.ctx;
     const { w, h } = this;
 
@@ -913,7 +991,8 @@ export class FireworksEngine {
       this.autoTimer -= dt;
       if (this.autoTimer <= 0) {
         this.autoLaunch();
-        this.autoTimer = this.mode === 'show' ? rand(1.1, 2.3) : rand(2.2, 3.8);
+        const scale = this.profile.autoIntervalScale;
+        this.autoTimer = (this.mode === 'show' ? rand(1.1, 2.3) : rand(2.2, 3.8)) * scale;
       }
     }
 
@@ -935,7 +1014,7 @@ export class FireworksEngine {
       const y = r.y0 + (r.ty - r.y0) * ease;
       const lx = r.lx === undefined ? x : r.lx;
       const ly = r.ly === undefined ? y : r.ly;
-      const n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / 5));
+      const n = Math.max(1, Math.ceil(Math.hypot(x - lx, y - ly) / this.profile.rocketTrailStep));
       const th = r.color[0];
       const isWhite = r.color[1] < 20;
 

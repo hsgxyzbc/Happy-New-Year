@@ -44,7 +44,7 @@ export default function LetterCard({
               Dear {to},
             </h2>
 
-            <div className="space-y-3">
+            <div className="letter-lines">
               {lines.map((l, i) => (
                 <p key={i} className="line-in" style={{ ['--i' as string]: i + 1 } as React.CSSProperties}>
                   {l}
@@ -52,17 +52,17 @@ export default function LetterCard({
               ))}
             </div>
 
-            <div className="line-in mt-5" style={{ ['--i' as string]: lines.length + 1.2 } as React.CSSProperties}>
+            <div className="letter-sign line-in" style={{ ['--i' as string]: lines.length + 1.2 } as React.CSSProperties}>
               <p className="leading-tight">Yours, always,</p>
               <p className="sign">{from}</p>
-              <svg viewBox="0 0 220 24" className="h-5 w-44 text-rose-400" fill="none" aria-hidden>
+              <svg viewBox="0 0 220 24" className="letter-scribble text-rose-400" fill="none" aria-hidden>
                 <path className="scribble" d="M3 14 C 30 2, 50 24, 80 12 S 130 4, 150 14 S 200 18, 217 6" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
             </div>
           </div>
         </article>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 btn-in">
+        <div className="letter-actions btn-in flex flex-wrap items-center justify-center">
           <button
             type="button"
             aria-pressed={showActive}
@@ -91,7 +91,7 @@ export default function LetterCard({
             <span aria-hidden>💌</span> Seal it back
           </button>
         </div>
-        <p className="btn-in mt-3 text-center font-hand text-xl text-white/70">
+        <p className="letter-hint btn-in text-center font-hand text-white/70">
           psst&hellip; tap anywhere in the sky to launch your own ✨
         </p>
       </div>
