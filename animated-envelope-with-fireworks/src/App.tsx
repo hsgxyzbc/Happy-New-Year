@@ -20,6 +20,7 @@ export default function App() {
   const [showActive, setShowActive] = useState(false);
   const [letterHidden, setLetterHidden] = useState(false);
   const [scale, setScale] = useState(1);
+  const [compact, setCompact] = useState(false);
   const busy = useRef(false);
 
   const { to, from } = useMemo(() => {
@@ -33,6 +34,7 @@ export default function App() {
   // responsive envelope size
   useEffect(() => {
     const calc = () => {
+      setCompact(window.innerWidth < 640);
       const s = Math.min(1.3, window.innerWidth / 400, window.innerHeight / 640);
       setScale(Math.max(0.62, s));
     };
@@ -207,7 +209,10 @@ export default function App() {
         <h1 className={`title ${stage > 0 ? 'title-hide' : ''}`}>
           psst&hellip; this one&rsquo;s <span className="text-rose-300">for you</span>
         </h1>
-        <div className="pointer-events-auto mt-10" style={{ marginTop: 40 * scale }}>
+        <div
+          className={`mt-10 ${stage >= 4 ? 'pointer-events-none' : 'pointer-events-auto'}`}
+          style={{ marginTop: (compact ? 18 : 40) * scale }}
+        >
           <Envelope stage={stage} scale={scale} hearts={hearts} to={to} onOpen={open} />
         </div>
         <p className={`hint ${stage > 0 ? 'title-hide' : ''}`}>
