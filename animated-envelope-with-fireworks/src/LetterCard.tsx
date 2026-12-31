@@ -1,8 +1,6 @@
 import { HeartIcon } from './Envelope';
 
 interface Props {
-  to: string;
-  from: string;
   leaving: boolean;
   hidden: boolean;
   showActive: boolean;
@@ -11,8 +9,6 @@ interface Props {
 }
 
 export default function LetterCard({
-  to,
-  from,
   leaving,
   hidden,
   showActive,
@@ -20,10 +16,10 @@ export default function LetterCard({
   onReset,
 }: Props) {
   const lines = [
-    <>I tried to fit everything I feel into one tiny envelope&hellip; and it <em className="wobble-word">exploded</em>. Hence the fireworks. 🎆</>,
-    <>Thank you for the loud laughs, the quiet Tuesdays, and for staying right here when the sky went dark.</>,
-    <>You turn ordinary nights into festivals. <span className="text-rose-500">(Yes, that was cheesy. No, I'm not sorry.)</span></>,
-    <>So look up. Every spark is a thank&#8209;you, and every boom is me saying: you matter &mdash; <strong className="hl">so, so much.</strong></>,
+    <>May you find happiness and peace in this new year. I hope you achieve all your New Year's resolutions and fix your sleep schedule too hehe.</>,
+    <>You are the besttt person I met in 2026 and I hope our friendship stays the same in 2027 as well!</>,
+    <>Hehe this sounds too formal for my liking but I guess I can't help it hehe.</>,
+    <>I hope you like this small firework show I coded for you. Press the button below to check it out!</>,
   ];
 
   return (
@@ -41,7 +37,7 @@ export default function LetterCard({
 
           <div className="letter-body">
             <h2 className="letter-title line-in" style={{ ['--i' as string]: 0 } as React.CSSProperties}>
-              Dear {to},
+              Happy New Year Sagun,
             </h2>
 
             <div className="letter-lines">
@@ -53,8 +49,8 @@ export default function LetterCard({
             </div>
 
             <div className="letter-sign line-in" style={{ ['--i' as string]: lines.length + 1.2 } as React.CSSProperties}>
-              <p className="leading-tight">Yours, always,</p>
-              <p className="sign">{from}</p>
+              <p className="leading-tight">Your friend,</p>
+              <p className="sign">Kushagra</p>
               <svg viewBox="0 0 220 24" className="letter-scribble text-rose-400" fill="none" aria-hidden>
                 <path className="scribble" d="M3 14 C 30 2, 50 24, 80 12 S 130 4, 150 14 S 200 18, 217 6" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
               </svg>
