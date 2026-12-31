@@ -1,4 +1,4 @@
-# A Letter Wrapped in Fireworks
+# Happy New Year Sagun
 
 The app lives in [`animated-envelope-with-fireworks/`](animated-envelope-with-fireworks/).
 
