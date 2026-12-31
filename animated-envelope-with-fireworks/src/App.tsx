@@ -23,12 +23,9 @@ export default function App() {
   const [compact, setCompact] = useState(false);
   const busy = useRef(false);
 
-  const { to, from } = useMemo(() => {
+  const to = useMemo(() => {
     const q = new URLSearchParams(window.location.search);
-    return {
-      to: (q.get('to') || 'you').slice(0, 40),
-      from: (q.get('from') || 'Someone who adores you').slice(0, 60),
-    };
+    return (q.get('to') || 'Sagun').slice(0, 40);
   }, []);
 
   // responsive envelope size
@@ -207,7 +204,7 @@ export default function App() {
       {/* envelope stage */}
       <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center">
         <h1 className={`title ${stage > 0 ? 'title-hide' : ''}`}>
-          psst&hellip; this one&rsquo;s <span className="text-rose-300">for you</span>
+          Happy New Year <span className="text-rose-300">Sagun</span>
         </h1>
         <div
           className={`mt-10 ${stage >= 4 ? 'pointer-events-none' : 'pointer-events-auto'}`}
@@ -225,8 +222,6 @@ export default function App() {
 
       {(reading || leaving) && (
         <LetterCard
-          to={to}
-          from={from}
           leaving={leaving}
           hidden={letterHidden && !leaving}
           showActive={showActive}

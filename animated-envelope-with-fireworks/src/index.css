@@ -409,13 +409,13 @@ body,
 .line-in {
   opacity: 0;
   animation: lineIn 0.9s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
-  animation-delay: calc(var(--i) * 0.75s + 0.9s);
+  animation-delay: calc(var(--i) * 0.55s + 0.7s);
 }
 @keyframes lineIn { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-.scribble { stroke-dasharray: 320; stroke-dashoffset: 320; animation: draw 1.4s ease-out forwards; animation-delay: 5.4s; }
+.scribble { stroke-dasharray: 320; stroke-dashoffset: 320; animation: draw 1.4s ease-out forwards; animation-delay: 4.4s; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 
-.btn-in { opacity: 0; animation: fadeIn 0.8s 4.4s forwards; }
+.btn-in { opacity: 0; animation: fadeIn 0.8s 3s forwards; }
 
 .pill {
   display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer;
